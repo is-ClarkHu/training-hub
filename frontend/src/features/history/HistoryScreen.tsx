@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import {
   getActiveCycle,
+  getAllPlans,
   getCycles,
   getEntryCycleAssignments,
   getCycleRounds,
@@ -26,6 +27,7 @@ import {
   softDeleteSportSession,
   deleteTrackerEntry,
   updateTrackerEntry,
+  today,
   withUndo,
 } from '../../db'
 import { useUndo } from '../../undo'
@@ -36,6 +38,8 @@ import type { BodyPart } from '../../supabase/types'
 import { cycleDayTitle } from '../cycle/day'
 import { cycleMemberships, liveCompletedLabels, openRound, roundLiveSpan } from '../cycle/rounds'
 import { SportSessionDialog } from '../sports'
+import { PlanHistoryLine } from '../plan/PlanHistoryLine'
+import type { PlanView } from '../plan/plan'
 import { INTIMACY_CATEGORIES, intimacyCategory, intimacyLabel, intimacyVisible } from '../intimacy'
 import { exerciseName, exerciseNeedsTranslation, primaryCategory, entryModule } from '../log/util'
 import {
@@ -81,6 +85,7 @@ export function HistoryScreen() {
   const [assignments, setAssignments] = useState<EntryCycleAssignment[]>([])
   const [allCycles, setAllCycles] = useState<TrainingCycle[]>([])
   const [roundsByCycle, setRoundsByCycle] = useState<Record<string, CycleRound[]>>({})
+  const [plans, setPlans] = useState<Record<string, PlanView[]>>({})
   const [showIntimacy, setShowIntimacy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [sportEditing, setSportEditing] = useState<SportSession | null>(null)
@@ -120,6 +125,7 @@ export function HistoryScreen() {
     setActiveCycle(cyc)
     setRounds(cyc ? await getCycleRounds(cyc.id) : [])
     setAssignments(await getEntryCycleAssignments())
+    setPlans(await getAllPlans())
     // All cycles + their rounds — the assign flow lets you file a day into ANY split.
     const cs = await getCycles()
     setAllCycles(cs)
@@ -473,6 +479,10 @@ export function HistoryScreen() {
                 </span>
               )}
             </div>
+
+            {plans[s.date] && s.date < today() && !selectMode && !reviewOnly && (
+              <PlanHistoryLine plan={plans[s.date]} logged={s.items.flatMap((e) => setMap[e.id] ?? [])} exById={exById} lang={lang} discreet={discreet} />
+            )}
 
             {/* List mode: circuits stack above the entries. Grouped mode: they flow
                 inside .hist-modules so narrow ones pack onto a row with the modules. */}

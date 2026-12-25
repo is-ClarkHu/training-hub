@@ -11,6 +11,7 @@ import { stamp, UID_TOKEN, type Asset } from './util.ts'
 import { exerciseRows } from './data/exercises.ts'
 import { sportRows, sportSessionRows } from './data/sports.ts'
 import { buildTraining } from './data/routine.ts'
+import { buildPlans } from './data/plans.ts'
 import { buildInjuries } from './data/injuries.ts'
 import { buildProfile } from './data/profile.ts'
 import { buildFood } from './data/food.ts'
@@ -26,7 +27,7 @@ type Row = Record<string, unknown>
 // order also has to be a safe delete order read backwards.
 const INSERT_ORDER = [
   'exercises', 'sports', 'injuries', 'training_cycle', 'cycle_rounds',
-  'workout_entries', 'sets', 'entry_cycle_assignments', 'sport_sessions',
+  'workout_entries', 'sets', 'plan_items', 'planned_sets', 'entry_cycle_assignments', 'sport_sessions',
   'basics', 'body_measurements', 'notes', 'supplements', 'training_env',
   'medical_background', 'food_log', 'public_files',
   'chatrooms', 'chat_messages', 'chatroom_summaries', 'chatroom_memories',
@@ -38,6 +39,7 @@ const STORAGE_BUCKETS = ['food-photos', 'public-files', 'injury-photos']
 /** Assemble every table's rows (without user_id — stamped at insert) + storage assets. */
 function build(): { tables: Record<string, Row[]>; assets: Asset[] } {
   const t = buildTraining()
+  const plans = buildPlans(t) // also logs today's ticked sets into t
   const inj = buildInjuries()
   const prof = buildProfile()
   const food = buildFood()
@@ -51,6 +53,8 @@ function build(): { tables: Record<string, Row[]>; assets: Asset[] } {
     cycle_rounds: t.rounds,
     workout_entries: [...t.entries, ...inj.entries],
     sets: [...t.sets, ...inj.sets],
+    plan_items: plans.items,
+    planned_sets: plans.sets,
     entry_cycle_assignments: t.assignments,
     injuries: inj.injuries,
     profile: prof.profile,
