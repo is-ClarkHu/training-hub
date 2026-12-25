@@ -8,7 +8,7 @@ import type { TableName } from '../supabase/types'
 const TABLES: TableName[] = [
   'exercises', 'workout_entries', 'sets', 'sports', 'sport_sessions', 'profile',
   'injuries', 'training_cycle', 'optional_trackers', 'translation_dictionary',
-  'chat_messages', 'insights',
+  'chat_messages', 'insights', 'plan_items', 'planned_sets',
 ]
 
 export interface Backup {

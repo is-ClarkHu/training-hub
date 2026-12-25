@@ -138,6 +138,14 @@ const upsertsFor = (table: string) => H.ctl.upserts.filter((u) => u.table === ta
 beforeEach(() => { H.reset(); localStorage.clear() })
 
 describe('incremental push/pull', () => {
+  it.each(['plan_items', 'planned_sets'])('syncs %s in both directions', async (table) => {
+    setLocal(table, [{ id: 'local', updated_at: T(1) }])
+    setServer(table, [{ id: 'remote', updated_at: T(2) }])
+    await syncNow()
+    expect(getServer(table).map((r) => r.id).sort()).toEqual(['local', 'remote'])
+    expect(getLocal(table).map((r) => r.id).sort()).toEqual(['local', 'remote'])
+  })
+
   it('pushes only rows changed since the push watermark', async () => {
     setLocal('sets', [{ id: 'a', updated_at: T(1) }])
     await syncNow()
