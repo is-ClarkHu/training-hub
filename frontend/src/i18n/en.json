@@ -12,5 +12,30 @@
   "app": {
     "signOut": "Sign out",
     "syncNow": "Sync now"
+  },
+  "plan": {
+    "title": "Today’s plan",
+    "sets": "{{done}}/{{total}} sets",
+    "addExercise": "+ Add exercise",
+    "edit": "Edit",
+    "done": "Done",
+    "clear": "Clear plan",
+    "moveUp": "move up",
+    "moveDown": "move down",
+    "remove": "remove",
+    "removeSet": "remove set",
+    "addSet": "+ Add set",
+    "tag": "plan",
+    "tick": "set {{n}} done",
+    "note": "+ note",
+    "notePlaceholder": "set note (e.g. to failure)",
+    "separate": "+{{count}} logged separately",
+    "pick": "Add to plan",
+    "logged": "Logged “{{name}}” set {{n}}",
+    "unticked": "Removed “{{name}}” set {{n}}",
+    "changed": "Plan updated",
+    "edited": "Set updated",
+    "newRound": "The last round is complete (or was skipped) — saving this starts round R{{n}}. Continue?",
+    "failed": "Couldn’t save. Try again."
   }
 }

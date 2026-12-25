@@ -8,7 +8,7 @@ const {
   addPlanItems, clearLocalDb, createCycle, createEntryWithSets, db, ensureCycleRound, getCycleRounds, getEntries,
   getEntryCycleAssignments, getPlan, getSetsByEntryIds, patchPlannedSet, patchSet, recordCycleDay,
 } = await import('../../db')
-const { getLoggedSets, PLAN_TABLES, tickSet, untickSet } = await import('./tick')
+const { getLoggedSets, PLAN_TABLES, tickSet, untickSet, withPlanItem } = await import('./tick')
 const { parseNote } = await import('../../translation')
 
 const D = '2026-12-25'
@@ -132,5 +132,22 @@ describe('untickSet', () => {
     await untickSet((await liveSets())[0].id)
     expect((await tickSet(row(0), ctx(), yes)).status).toBe('saved')
     expect(await liveSets()).toHaveLength(1)
+  })
+})
+
+describe('withPlanItem', () => {
+  const other = { ...seed, exercise_id: 'x2' }
+  it('stores the whole suggested day on the first edit, as one undo step', async () => {
+    const { undo } = await withPlanItem({ date: D, exerciseId: 'x1', seeds: [seed, other] }, (p) => patchPlannedSet(p.sets[0].id, { reps: 5 }))
+    const plan = await getPlan(D)
+    expect(plan.map((p) => p.item.exercise_id)).toEqual(['x1', 'x2'])
+    expect(plan[0].sets[0].reps).toBe(5)
+    await undo()
+    expect(await getPlan(D)).toEqual([])
+  })
+  it('does not store seeds twice', async () => {
+    const ref = { date: D, exerciseId: 'x1', seeds: [seed, other] }
+    await Promise.all([withPlanItem(ref, async () => {}), withPlanItem(ref, async () => {})])
+    expect(await getPlan(D)).toHaveLength(2)
   })
 })

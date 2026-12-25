@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { ExerciseSet, PlanItem, PlannedSet } from '../../supabase/types'
-import { formatTarget, hasValues, itemProgress, planVsActual, rowStates, targetsFromLast, visibleItems, type PlanTarget } from './plan'
+import { formatTarget, hasValues, itemProgress, planVsActual, rowStates, suggestedIds, targetsFromLast, visibleItems, withLogged, type PlanTarget } from './plan'
 
 const sync = { user_id: 'u', updated_at: '2026-12-25T00:00:00.000Z', deleted: false }
 const target = (o: Partial<PlanTarget> = {}): PlanTarget => ({ set_type: 'normal', weight: null, reps: null, duration_sec: null, per_side: false, sub_sets: [], ...o })
@@ -73,4 +73,23 @@ describe('visibleItems', () => {
   it('drops deleted items and sorts', () => {
     expect(visibleItems([item('a', { deleted: true }), item('b', { exercise_id: 'x2', sort_order: 5 }), item('c', { sort_order: 2 })]).map((i) => i.id)).toEqual(['c', 'b'])
   })
+})
+
+describe('suggestedIds', () => {
+  const day = { cycleId: 'c', label: 'A', exerciseIds: ['x1', 'x2'] }
+  it('suggests the whole day while nothing is planned', () => {
+    expect(suggestedIds([], day)).toEqual(['x1', 'x2'])
+    expect(suggestedIds([], null)).toEqual([])
+  })
+  it('stops once that day is stored, so a removed exercise stays removed', () => {
+    expect(suggestedIds([item('a', { cycle_id: 'c', cycle_day_label: 'A' })], day)).toEqual([])
+  })
+  it('suggests what is missing when another day was planned', () => {
+    expect(suggestedIds([item('a', { cycle_id: 'c', cycle_day_label: 'B' })], day)).toEqual(['x2'])
+  })
+})
+
+it('withLogged shows the logged numbers of ticked rows', () => {
+  const rows = [planned('p1', { reps: 8 }), planned('p2', { reps: 8 })]
+  expect(withLogged(rows, [logged('s1', 'p1', { reps: 7 })]).map((t) => t.reps)).toEqual([7, 8])
 })

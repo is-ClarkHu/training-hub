@@ -8,7 +8,7 @@ import {
 import type { ExerciseSet, InjuryModified, PlannedSet, TrainingCycle, WorkoutEntry } from '../../supabase/types'
 import type { ParsedNote } from '../../translation'
 import { nextRoundIndex, targetRoundFor } from '../cycle/rounds'
-import { hasValues } from './plan'
+import { hasValues, type PlanView } from './plan'
 
 export const PLAN_TABLES = ['workout_entries', 'sets', 'cycle_rounds', 'entry_cycle_assignments', 'plan_items', 'planned_sets']
 
@@ -130,6 +130,21 @@ export function untickSet(setId: string): Promise<{ undo: () => Promise<void> }>
         })
       }
       await removeSet(setId)
+    })
+    return { undo: () => enqueue(undo) }
+  })
+}
+
+/** Change one exercise's plan, storing the day's suggestions first if they aren't yet. */
+export function withPlanItem(
+  ref: { date: string; exerciseId: string; seeds: PlanSeed[] },
+  change: (item: PlanView) => Promise<unknown>,
+): Promise<{ undo: () => Promise<void> }> {
+  return enqueue(async () => {
+    const { undo } = await withUndo(PLAN_TABLES, async () => {
+      await addPlanItems(ref.date, ref.seeds)
+      const item = (await getPlan(ref.date)).find((p) => p.item.exercise_id === ref.exerciseId)
+      if (item) await change(item)
     })
     return { undo: () => enqueue(undo) }
   })

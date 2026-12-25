@@ -61,3 +61,21 @@ export function planVsActual(plan: PlanView[], logged: ExerciseSet[]): { planned
   const done = new Set(logged.filter((s) => !s.deleted && s.planned_set_id && ids.has(s.planned_set_id)).map((s) => s.planned_set_id))
   return { planned: ids.size, done: done.size }
 }
+
+export interface PlanDay { cycleId: string; label: string; exerciseIds: string[] }
+
+/** Exercises of the selected cycle day to offer. Once that day has been stored it is the
+ *  user's own list: offering its defaults again would bring back what they removed. */
+export function suggestedIds(items: PlanItem[], day: PlanDay | null): string[] {
+  if (!day || items.some((i) => i.cycle_id === day.cycleId && i.cycle_day_label === day.label)) return []
+  const planned = new Set(items.map((i) => i.exercise_id))
+  return [...new Set(day.exerciseIds)].filter((id) => !planned.has(id))
+}
+
+/** Each row's numbers as they stand: what was logged once ticked, else what is planned. */
+export function withLogged(planned: PlannedSet[], logged: ExerciseSet[]): PlanTarget[] {
+  return planned.map((p) => {
+    const s = logged.find((l) => !l.deleted && l.planned_set_id === p.id)
+    return s ? targetsFromLast([s])[0] : p
+  })
+}

@@ -14,7 +14,7 @@ function sportLabel(s: Sport, lang: TranslationTarget): string {
 export function ExercisePicker({
   lang,
   exercises,
-  sports,
+  sports = [],
   selectedId,
   onSelect,
   onSelectSport,
@@ -22,11 +22,11 @@ export function ExercisePicker({
 }: {
   lang: TranslationTarget
   exercises: Exercise[]
-  sports: Sport[]
+  sports?: Sport[]
   selectedId: string | null
   onSelect: (ex: Exercise) => void
-  onSelectSport: (s: Sport) => void
-  onAddNew: (query: string) => void
+  onSelectSport?: (s: Sport) => void
+  onAddNew?: (query: string) => void
 }) {
   const [query, setQuery] = useState('')
   const cats = useCategories()
@@ -63,9 +63,11 @@ export function ExercisePicker({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={lang === 'zh' ? '搜索动作 / 运动…' : 'Search activities…'}
         />
-        <button className="th-btn-ghost log-suggest" type="button" onClick={() => onAddNew(query)}>
-          {lang === 'zh' ? '+ 新动作' : '+ Exercise'}
-        </button>
+        {onAddNew && (
+          <button className="th-btn-ghost log-suggest" type="button" onClick={() => onAddNew(query)}>
+            {lang === 'zh' ? '+ 新动作' : '+ Exercise'}
+          </button>
+        )}
       </div>
 
       {empty ? (
@@ -81,7 +83,7 @@ export function ExercisePicker({
                     key={s.id}
                     type="button"
                     className={`log-chip sport ${selectedId === s.id ? 'is-selected' : ''}`}
-                    onClick={() => onSelectSport(s)}
+                    onClick={() => onSelectSport?.(s)}
                   >
                     {sportLabel(s, lang)}
                   </button>

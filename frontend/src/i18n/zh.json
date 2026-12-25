@@ -12,5 +12,30 @@
   "app": {
     "signOut": "登出",
     "syncNow": "立即同步"
+  },
+  "plan": {
+    "title": "今日计划",
+    "sets": "{{done}}/{{total}} 组",
+    "addExercise": "+ 加动作",
+    "edit": "编辑",
+    "done": "完成",
+    "clear": "清空计划",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "remove": "移除",
+    "removeSet": "删除这组",
+    "addSet": "+ 加一组",
+    "tag": "计划",
+    "tick": "第 {{n}} 组完成",
+    "note": "+ 笔记",
+    "notePlaceholder": "本组笔记(如 力竭)",
+    "separate": "另外已记录 {{count}} 组",
+    "pick": "加入计划",
+    "logged": "已记录「{{name}}」第 {{n}} 组",
+    "unticked": "已取消「{{name}}」第 {{n}} 组",
+    "changed": "计划已更新",
+    "edited": "已修改这组",
+    "newRound": "上一轮已练完(或已跳过)，保存这条会开启新一轮 R{{n}}。继续?",
+    "failed": "保存失败，请重试。"
   }
 }
