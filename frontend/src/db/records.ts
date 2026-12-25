@@ -49,7 +49,7 @@ import type {
   WorkoutEntry,
 } from '../supabase/types'
 
-function syncFields() {
+export function syncFields() {
   return { id: newId(), user_id: currentUserId() ?? '', updated_at: nowIso(), deleted: false }
 }
 
@@ -124,9 +124,11 @@ export async function exerciseUsage(id: string): Promise<number> {
 export async function mergeExercises(fromId: string, intoId: string): Promise<void> {
   if (fromId === intoId) return
   const ts = nowIso()
-  await db.transaction('rw', db.workout_entries, db.exercises, async () => {
+  await db.transaction('rw', db.workout_entries, db.exercises, db.plan_items, async () => {
     const ents = await db.workout_entries.where('exercise_id').equals(fromId).toArray()
     await db.workout_entries.bulkPut(ents.map((e) => ({ ...e, exercise_id: intoId, updated_at: ts })))
+    const planned = await db.plan_items.where('exercise_id').equals(fromId).toArray()
+    await db.plan_items.bulkPut(planned.map((i) => ({ ...i, exercise_id: intoId, updated_at: ts })))
     const ex = await db.exercises.get(fromId)
     if (ex) await db.exercises.put({ ...ex, deleted: true, updated_at: ts })
   })
@@ -144,6 +146,7 @@ export interface NewSetInput {
   distance?: number | null
   calories?: number | null
   bpm?: number | null
+  planned_set_id?: string | null // the daily-plan set this fulfils
 }
 
 export interface NewEntryInput {
@@ -157,6 +160,25 @@ export interface NewEntryInput {
   cycle_round_id?: string | null
   injury_modified?: InjuryModified | null
   injury_id?: string | null
+}
+
+function newSetRow(entryId: string, setIndex: number, input: NewSetInput): ExerciseSet {
+  return {
+    ...syncFields(),
+    entry_id: entryId,
+    set_index: setIndex,
+    set_type: 'normal',
+    weight: null,
+    reps: null,
+    duration_sec: null,
+    per_side: false,
+    sub_sets: [],
+    note: '',
+    distance: null,
+    calories: null,
+    bpm: null,
+    ...input,
+  }
 }
 
 export async function createEntryWithSets(
@@ -179,22 +201,7 @@ export async function createEntryWithSets(
     sort_order: Date.now(), // performed order within the day (log order); reorderable
     ...entryInput,
   }
-  const sets: ExerciseSet[] = setInputs.map((s, i) => ({
-    ...syncFields(),
-    entry_id: entry.id,
-    set_index: i + 1,
-    set_type: 'normal',
-    weight: null,
-    reps: null,
-    duration_sec: null,
-    per_side: false,
-    sub_sets: [],
-    note: '',
-    distance: null,
-    calories: null,
-    bpm: null,
-    ...s,
-  }))
+  const sets: ExerciseSet[] = setInputs.map((s, i) => newSetRow(entry.id, i + 1, s))
   await db.transaction('rw', db.workout_entries, db.sets, db.entry_cycle_assignments, async () => {
     await db.workout_entries.add(entry)
     await db.sets.bulkAdd(sets)
@@ -1616,6 +1623,35 @@ export async function getExerciseHistory(exerciseId: string): Promise<{ date: st
     .filter((d) => d.sets.length > 0)
 }
 
+/** Add one set to the end of an existing entry (daily plan: each tick saves a set). */
+export async function appendSet(entryId: string, input: NewSetInput): Promise<ExerciseSet> {
+  return db.transaction('rw', db.sets, async () => {
+    const live = (await db.sets.where('entry_id').equals(entryId).toArray()).filter((s) => !s.deleted)
+    const row = newSetRow(entryId, live.reduce((m, s) => Math.max(m, s.set_index), 0) + 1, input)
+    await db.sets.add(row)
+    return row
+  })
+}
+
+export async function patchSet(setId: string, patch: Partial<NewSetInput>): Promise<void> {
+  const s = await db.sets.get(setId)
+  if (s && !s.deleted) await db.sets.put({ ...s, ...patch, updated_at: nowIso() })
+}
+
+/** Soft-delete one set. An entry can't be empty, so removing its last set deletes the
+ *  entry through the normal path (which also rolls the round back). */
+export async function removeSet(setId: string): Promise<{ entryDeleted: boolean }> {
+  const s = await db.sets.get(setId)
+  if (!s || s.deleted) return { entryDeleted: false }
+  const others = (await db.sets.where('entry_id').equals(s.entry_id).toArray()).filter((o) => !o.deleted && o.id !== setId)
+  if (others.length === 0) {
+    await softDeleteEntry(s.entry_id)
+    return { entryDeleted: true }
+  }
+  await db.sets.put({ ...s, deleted: true, updated_at: nowIso() })
+  return { entryDeleted: false }
+}
+
 /** Soft-delete an entry and its sets (tombstones for sync, §3). */
 export async function softDeleteEntry(entryId: string): Promise<void> {
   const ts = nowIso()
@@ -1716,22 +1752,7 @@ export async function updateEntry(
     await db.workout_entries.put({ ...e, ...patch, updated_at: ts })
     const existing = await db.sets.where('entry_id').equals(entryId).toArray()
     await db.sets.bulkPut(existing.map((s) => ({ ...s, deleted: true, updated_at: ts })))
-    const fresh: ExerciseSet[] = newSets.map((s, i) => ({
-      ...syncFields(),
-      entry_id: entryId,
-      set_index: i + 1,
-      set_type: 'normal',
-      weight: null,
-      reps: null,
-      duration_sec: null,
-      per_side: false,
-      sub_sets: [],
-      note: '',
-      distance: null,
-      calories: null,
-      bpm: null,
-      ...s,
-    }))
+    const fresh: ExerciseSet[] = newSets.map((s, i) => newSetRow(entryId, i + 1, s))
     await db.sets.bulkAdd(fresh)
   })
   // Sets changed don't move an entry, but a date/label/round edit does — re-derive then.

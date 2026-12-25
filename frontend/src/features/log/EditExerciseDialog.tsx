@@ -108,7 +108,7 @@ export function EditExerciseDialog({
     if (!mergeTarget) return
     if (!confirm(lang === 'zh' ? '合并后本动作的所有记录会归到目标动作,本动作删除。继续?' : 'All records move to the target and this exercise is removed. Continue?')) return
     setBusy(true)
-    const { undo } = await withUndo(['exercises', 'workout_entries'], () => mergeExercises(exercise.id, mergeTarget))
+    const { undo } = await withUndo(['exercises', 'workout_entries', 'plan_items'], () => mergeExercises(exercise.id, mergeTarget))
     setBusy(false)
     await onSaved()
     push(lang === 'zh' ? `已合并「${exName(exercise)}」` : `Merged “${exName(exercise)}”`, async () => { await undo(); await onSaved() })

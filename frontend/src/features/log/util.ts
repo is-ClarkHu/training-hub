@@ -21,6 +21,7 @@ export interface SetDraft {
   distance: string
   calories: string
   bpm: string
+  planned_set_id?: string | null // carried through edits so a ticked plan row stays ticked
 }
 
 export const emptySet = (): SetDraft => ({ subs: [emptySub()], per_side: false, set_type: 'normal', note: '', distance: '', calories: '', bpm: '' })
@@ -203,6 +204,7 @@ export function draftsToSetInputs(
       // Optional cardio metrics — saved whenever the user entered any (the SetEditor
       // only shows these inputs for cardio exercises).
       ...(d.distance || d.calories || d.bpm ? { distance: toNumber(d.distance), calories: toNumber(d.calories), bpm: toNumber(d.bpm) } : {}),
+      ...(d.planned_set_id ? { planned_set_id: d.planned_set_id } : {}),
     })
   }
   return out
@@ -225,6 +227,7 @@ export function setToDraft(s: ExerciseSet, hm = false): SetDraft {
     distance: s.distance != null ? String(s.distance) : '',
     calories: s.calories != null ? String(s.calories) : '',
     bpm: s.bpm != null ? String(s.bpm) : '',
+    ...(s.planned_set_id ? { planned_set_id: s.planned_set_id } : {}),
   }
 }
 

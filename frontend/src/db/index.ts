@@ -12,6 +12,9 @@ export {
   getEntries,
   getSetsByEntryIds,
   getExerciseHistory,
+  appendSet,
+  patchSet,
+  removeSet,
   softDeleteEntry,
   updateEntry,
   patchEntry,
@@ -121,3 +124,15 @@ export type {
   NewCycleInput,
   EntryPatch,
 } from './records'
+export {
+  getPlan,
+  getAllPlans,
+  addPlanItems,
+  removePlanItem,
+  clearPlan,
+  reorderPlan,
+  addPlannedSet,
+  patchPlannedSet,
+  removePlannedSet,
+} from './plans'
+export type { PlanSeed } from './plans'
