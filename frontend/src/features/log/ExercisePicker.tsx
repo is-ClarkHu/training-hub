@@ -15,6 +15,7 @@ export function ExercisePicker({
   lang,
   exercises,
   sports = [],
+  startAt,
   selectedId,
   onSelect,
   onSelectSport,
@@ -23,12 +24,16 @@ export function ExercisePicker({
   lang: TranslationTarget
   exercises: Exercise[]
   sports?: Sport[]
+  /** Show one group at a time, opening on this category. Omit to list every group. */
+  startAt?: string
   selectedId: string | null
   onSelect: (ex: Exercise) => void
   onSelectSport?: (s: Sport) => void
   onAddNew?: (query: string) => void
 }) {
   const [query, setQuery] = useState('')
+  // Remembered with the start it was picked under, so a new cycle day moves the picker along.
+  const [picked, setPicked] = useState<{ startAt?: string; key: string } | null>(null)
   const cats = useCategories()
   const catOrder = cats.map((c) => c.key)
 
@@ -53,6 +58,26 @@ export function ExercisePicker({
   )
 
   const empty = exercises.length === 0 && sports.length === 0
+  const groups = [
+    ...exGroups.map(({ bp, items }) => ({ key: bp as string, label: categoryLabel(bp, lang), items: items.map((ex) => exChip(ex)) })),
+    { key: '_rehab', label: lang === 'zh' ? '康复' : 'Rehab', items: rehabMatches.map((ex) => exChip(ex, 'rehab')) },
+    { key: '_sport', label: lang === 'zh' ? '运动' : 'Sports', items: sportMatches.map((s) => chip(s.id, sportLabel(s, lang), 'sport', () => onSelectSport?.(s))) },
+  ].filter((g) => g.items.length > 0)
+  // A search looks everywhere, so it drops back to the grouped list.
+  const single = startAt !== undefined && !q
+  const want = picked && picked.startAt === startAt ? picked.key : startAt
+  const active = groups.find((g) => g.key === want) ?? groups[0]
+
+  function chip(id: string, label: string, kind: string, onClick: () => void) {
+    return (
+      <button key={id} type="button" className={`log-chip ${kind} ${selectedId === id ? 'is-selected' : ''}`} onClick={onClick}>
+        {label}
+      </button>
+    )
+  }
+  function exChip(ex: Exercise, kind = '') {
+    return chip(ex.id, exerciseName(ex, lang), kind, () => onSelect(ex))
+  }
 
   return (
     <div className="log-picker">
@@ -73,59 +98,25 @@ export function ExercisePicker({
       {empty ? (
         <p className="log-empty">{lang === 'zh' ? '还没有动作 —— 用「+ 新动作」添加' : 'No activities yet — add one with “+ Exercise”.'}</p>
       ) : (
-        <div className="log-groups">
-          {sportMatches.length > 0 && (
-            <div className="log-group">
-              <span className="log-group-label">{lang === 'zh' ? '运动' : 'Sports'}</span>
-              <div className="log-chips">
-                {sportMatches.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className={`log-chip sport ${selectedId === s.id ? 'is-selected' : ''}`}
-                    onClick={() => onSelectSport?.(s)}
-                  >
-                    {sportLabel(s, lang)}
-                  </button>
-                ))}
-              </div>
+        <>
+          {single && (
+            <div className="log-cats" role="group" aria-label={lang === 'zh' ? '分类' : 'Category'}>
+              {groups.map((g) => (
+                <button key={g.key} type="button" className={`th-pill ${g === active ? 'on' : ''}`} aria-pressed={g === active} onClick={() => setPicked({ startAt, key: g.key })}>
+                  {g.label}
+                </button>
+              ))}
             </div>
           )}
-          {rehabMatches.length > 0 && (
-            <div className="log-group">
-              <span className="log-group-label">{lang === 'zh' ? '康复' : 'Rehab'}</span>
-              <div className="log-chips">
-                {rehabMatches.map((ex) => (
-                  <button
-                    key={ex.id}
-                    type="button"
-                    className={`log-chip rehab ${selectedId === ex.id ? 'is-selected' : ''}`}
-                    onClick={() => onSelect(ex)}
-                  >
-                    {exerciseName(ex, lang)}
-                  </button>
-                ))}
+          <div className="log-groups">
+            {(single ? groups.filter((g) => g === active) : groups).map((g) => (
+              <div key={g.key} className="log-group">
+                {!single && <span className="log-group-label">{g.label}</span>}
+                <div className="log-chips">{g.items}</div>
               </div>
-            </div>
-          )}
-          {exGroups.map(({ bp, items }) => (
-            <div key={bp} className="log-group">
-              <span className="log-group-label">{categoryLabel(bp, lang)}</span>
-              <div className="log-chips">
-                {items.map((ex) => (
-                  <button
-                    key={ex.id}
-                    type="button"
-                    className={`log-chip ${selectedId === ex.id ? 'is-selected' : ''}`}
-                    onClick={() => onSelect(ex)}
-                  >
-                    {exerciseName(ex, lang)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   )

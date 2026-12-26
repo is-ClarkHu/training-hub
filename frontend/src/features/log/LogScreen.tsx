@@ -712,6 +712,43 @@ export function LogScreen() {
         </div>
       )}
 
+      {/* Above the library: that list is long, and what's done today must not hide under it. */}
+      {logged.length > 0 && (
+        <section className="log-session">
+          <div className="log-session-head">
+            <span className="th-label">{date === today() ? (lang === 'zh' ? '今天已记录' : 'Logged today') : (lang === 'zh' ? '当天已记录' : 'Logged this day')} · {logged.length}</span>
+            {logged.filter((x) => x.kind === 'exercise' && circuitSel.has(x.id)).length >= 2 && (
+              <button className="th-pill accent" type="button" onClick={() => void mergeLoggedCircuit()}>
+                ⛓ {lang === 'zh' ? '合并为循环' : 'merge circuit'}
+              </button>
+            )}
+          </div>
+          <p className="log-session-hint">{lang === 'zh' ? '点一条可修改(组数/日期/分化) · 勾选交替做的动作 → 合并为循环' : 'tap a row to edit (sets/date/split) · tick alternating moves → merge into a circuit'}</p>
+          <ul className="log-session-list">
+            {logged.map((item) => (
+              <li key={item.id} className={`log-session-item ${item.group ? 'grouped' : ''}`}>
+                {item.kind === 'exercise' && (
+                  <input type="checkbox" className="log-session-check" checked={circuitSel.has(item.id)} onChange={() => toggleCircuit(item.id)} aria-label="circuit" />
+                )}
+                <button
+                  type="button"
+                  className="log-session-open"
+                  onClick={() => setEditing(item)}
+                  disabled={!canEditLogged(item)}
+                  title={canEditLogged(item) ? (lang === 'zh' ? '修改这条' : 'edit this entry') : undefined}
+                >
+                  <span className="log-session-name">{item.name}</span>
+                  <span className="log-session-detail">{item.detail}</span>
+                </button>
+                {item.group && <span className="log-tagchip sm">⛓ {lang === 'zh' ? '循环' : 'circuit'}</span>}
+                {item.tagKeys.map((k) => (<span key={k} className="log-tagchip sm">{noteTagLabel(k, lang)}</span>))}
+                <button className="hist-link danger log-session-del" type="button" onClick={() => void deleteLogged(item)}>{lang === 'zh' ? '删除' : 'delete'}</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {showIntimacy && (
         <section className="log-intimacy" aria-label={lang === 'zh' ? '成人亲密健康' : 'adult wellness'}>
           <div className="log-intimacy-copy">
@@ -757,6 +794,7 @@ export function LogScreen() {
         lang={lang}
         exercises={exercises}
         sports={sports}
+        startAt={listCycleDay?.body_parts[0] ?? ''}
         selectedId={sel ? (sel.kind === 'exercise' ? sel.ex.id : sel.sport.id) : null}
         onSelect={selectExercise}
         onSelectSport={selectSport}
@@ -961,42 +999,6 @@ export function LogScreen() {
           </button>
           </section>
         </div>
-      )}
-
-      {logged.length > 0 && (
-        <section className="log-session">
-          <div className="log-session-head">
-            <span className="th-label">{lang === 'zh' ? '本次已记录' : 'Logged this session'}</span>
-            {logged.filter((x) => x.kind === 'exercise' && circuitSel.has(x.id)).length >= 2 && (
-              <button className="th-pill accent" type="button" onClick={() => void mergeLoggedCircuit()}>
-                ⛓ {lang === 'zh' ? '合并为循环' : 'merge circuit'}
-              </button>
-            )}
-          </div>
-          <p className="log-session-hint">{lang === 'zh' ? '点一条可修改(组数/日期/分化) · 勾选交替做的动作 → 合并为循环' : 'tap a row to edit (sets/date/split) · tick alternating moves → merge into a circuit'}</p>
-          <ul className="log-session-list">
-            {logged.map((item) => (
-              <li key={item.id} className={`log-session-item ${item.group ? 'grouped' : ''}`}>
-                {item.kind === 'exercise' && (
-                  <input type="checkbox" className="log-session-check" checked={circuitSel.has(item.id)} onChange={() => toggleCircuit(item.id)} aria-label="circuit" />
-                )}
-                <button
-                  type="button"
-                  className="log-session-open"
-                  onClick={() => setEditing(item)}
-                  disabled={!canEditLogged(item)}
-                  title={canEditLogged(item) ? (lang === 'zh' ? '修改这条' : 'edit this entry') : undefined}
-                >
-                  <span className="log-session-name">{item.name}</span>
-                  <span className="log-session-detail">{item.detail}</span>
-                </button>
-                {item.group && <span className="log-tagchip sm">⛓ {lang === 'zh' ? '循环' : 'circuit'}</span>}
-                {item.tagKeys.map((k) => (<span key={k} className="log-tagchip sm">{noteTagLabel(k, lang)}</span>))}
-                <button className="hist-link danger log-session-del" type="button" onClick={() => void deleteLogged(item)}>{lang === 'zh' ? '删除' : 'delete'}</button>
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
 
       {dialog.open && (

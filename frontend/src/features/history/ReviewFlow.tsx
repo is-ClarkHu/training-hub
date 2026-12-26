@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { patchEntry } from '../../db'
 import type { Exercise, ExerciseSet, WorkoutEntry } from '../../supabase/types'
 import { noteTagLabel } from '../../translation'
-import { ACTIVITY_COLORS, displayNote, exerciseKind, exerciseName, exerciseNeedsTranslation, formatSetLine } from '../log/util'
+import { ACTIVITY_COLORS, SET_TYPE_LABEL, displayNote, exerciseKind, exerciseName, exerciseNeedsTranslation, formatSetLine } from '../log/util'
 import { EditEntryDialog } from './EditEntryDialog'
 
 export function ReviewFlow({
@@ -89,7 +89,7 @@ export function ReviewFlow({
           {sets.map((s) => (
             <span key={s.id} className="hist-set">
               {exercise ? formatSetLine(s, exercise.measure_type, lang, exercise.duration_hm) : '–'}
-              {s.set_type !== 'normal' && <em className="hist-settype"> {s.set_type}</em>}
+              {s.set_type !== 'normal' && <em className="hist-settype"> {SET_TYPE_LABEL[s.set_type][lang]}</em>}
               {s.note && <em className="hist-setnote"> · {s.note}</em>}
             </span>
           ))}

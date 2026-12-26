@@ -3,15 +3,9 @@
 // dropset): e.g. one set = 25×13 + 20×13. "+ 子组" adds a sub-set inside a set.
 import type { MeasureType, SetType } from '../../supabase/types'
 import type { TranslationTarget } from '../../translation'
-import { emptySet, emptySub, maskTime, type SetDraft, type SubDraft } from './util'
+import { SET_TYPE_LABEL, emptySet, emptySub, maskTime, type SetDraft, type SubDraft } from './util'
 
 const SET_TYPES: SetType[] = ['normal', 'warmup', 'superset', 'dropset']
-const TYPE_LABEL: Record<SetType, { zh: string; en: string }> = {
-  normal: { zh: '常规', en: 'normal' },
-  warmup: { zh: '热身', en: 'warmup' },
-  dropset: { zh: '递减', en: 'dropset' },
-  superset: { zh: '超级组', en: 'superset' },
-}
 
 /** Set type + per-side. Shared by the Log form and the daily plan's rows. */
 export function SetTypeInputs({ lang, measureType, set, onChange }: {
@@ -23,7 +17,7 @@ export function SetTypeInputs({ lang, measureType, set, onChange }: {
   return (
     <>
       <select className="th-input log-settype" value={set.set_type} onChange={(e) => onChange({ set_type: e.target.value as SetType })} aria-label="set type">
-        {SET_TYPES.map((t) => (<option key={t} value={t}>{TYPE_LABEL[t][lang]}</option>))}
+        {SET_TYPES.map((t) => (<option key={t} value={t}>{SET_TYPE_LABEL[t][lang]}</option>))}
       </select>
       {measureType !== 'duration' && (
         <label className="log-perside">

@@ -23,7 +23,7 @@
 .plan-item.is-suggested .plan-name { color: var(--text-dim); }
 .plan-target {
   max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font: 12px/1.3 var(--mono); color: var(--text-dim);
+  font: 12px/1.3 var(--sans); color: var(--text-dim);
 }
 .plan-count { min-width: 30px; text-align: right; font: 700 12px/1 var(--mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .plan-item.is-doing .plan-count { color: var(--accent); }
@@ -38,7 +38,7 @@
 
 .plan-tools { display: flex; gap: 4px; padding-right: 8px; }
 .plan-tools button {
-  width: 36px; height: 36px; font: 15px/1 var(--mono);
+  width: 36px; height: 36px; font: 15px/1 var(--sans);
   color: var(--text-dim); background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px;
 }
 .plan-tools button:disabled { opacity: 0.3; cursor: default; }
@@ -59,7 +59,7 @@
 .plan-row.is-current { border-color: var(--accent); }
 .plan-row.is-current .log-num { border-color: var(--accent); }
 .plan-row.is-done { background: color-mix(in srgb, var(--green) 20%, var(--bg-panel)); border-color: var(--green); }
-.plan-tag { font: 700 10px/1 var(--mono); letter-spacing: 0.04em; color: var(--text-dim); }
+.plan-tag { font: 700 10px/1 var(--sans); letter-spacing: 0.04em; color: var(--text-dim); }
 .plan-row-del { flex: none; width: 28px; height: 44px; font-size: 16px; color: var(--text-dim); background: none; border: 0; }
 .plan-row-del:hover { color: var(--danger); }
 .plan-check { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; border: 0; }
@@ -74,7 +74,7 @@
 .plan-separate { margin: 0; font-size: 12px; color: var(--text-dim); }
 
 /* ── History: planned vs done ── */
-.plan-history { margin: 2px 0 8px; font: 12px/1.5 var(--mono); color: var(--text-dim); }
+.plan-history { margin: 2px 0 8px; font: 12px/1.5 var(--sans); color: var(--text-dim); }
 .plan-history summary { display: inline-block; padding: 4px 0; cursor: pointer; list-style: none; }
 .plan-history summary::-webkit-details-marker { display: none; }
 .plan-history summary::after { content: ' ▸'; }

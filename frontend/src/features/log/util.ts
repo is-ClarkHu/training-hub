@@ -44,6 +44,13 @@ export const ACTIVITY_LABEL: Record<ActivityKind, { zh: string; en: string }> = 
   bodyweight: { zh: '徒手健身', en: 'Bodyweight' },
   sport: { zh: '运动', en: 'Sport' },
 }
+export const SET_TYPE_LABEL: Record<SetType, { zh: string; en: string }> = {
+  normal: { zh: '常规', en: 'normal' },
+  warmup: { zh: '热身', en: 'warmup' },
+  dropset: { zh: '递减', en: 'dropset' },
+  superset: { zh: '超级组', en: 'superset' },
+}
+
 /** Gym vs bodyweight for a strength exercise (explicit flag, else inferred from
  *  measure type — only weight_reps defaults to gym). */
 export function exerciseKind(ex: Exercise): 'gym' | 'bodyweight' {
