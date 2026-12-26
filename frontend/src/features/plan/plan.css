@@ -1,0 +1,85 @@
+/* ── plan list (Log screen) ── */
+.plan { display: flex; flex-direction: column; gap: 8px; }
+.plan-head { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.plan-total { font: 700 12px/1 var(--mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.plan-actions { display: flex; align-items: center; gap: 14px; margin-left: auto; }
+.plan-actions .hist-link { padding: 8px 0; white-space: nowrap; }
+.plan-head .log-group-label, .plan-total { white-space: nowrap; }
+.plan-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.plan-item {
+  display: flex; align-items: center;
+  background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px;
+}
+.plan-item.is-suggested { background: transparent; border-style: dashed; }
+.plan-item.is-doing { border-color: var(--accent); }
+.plan-open {
+  flex: 1; min-width: 0; min-height: 48px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px; text-align: left;
+  color: var(--text); background: none; border: 0;
+}
+.plan-open:disabled { cursor: default; color: var(--text); }
+.plan-name { flex: 1; min-width: 0; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.plan-item.is-suggested .plan-name { color: var(--text-dim); }
+.plan-target {
+  max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 12px/1.3 var(--sans); color: var(--text-dim);
+}
+.plan-count { min-width: 30px; text-align: right; font: 700 12px/1 var(--mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.plan-item.is-doing .plan-count { color: var(--accent); }
+.plan-item.is-done .plan-count { color: var(--green); }
+
+.plan-ring { flex: none; fill: none; stroke-width: 2.5; }
+.plan-ring-track { stroke: var(--border); }
+.plan-ring.is-todo .plan-ring-track { stroke: var(--faint); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.plan-ring-fill { stroke: var(--accent); stroke-linecap: round; }
+.plan-ring.is-done .plan-ring-fill { stroke: var(--green); }
+.plan-ring-check { stroke: var(--green); stroke-linecap: round; stroke-linejoin: round; }
+
+.plan-tools { display: flex; gap: 4px; padding-right: 8px; }
+.plan-tools button {
+  width: 36px; height: 36px; font: 15px/1 var(--sans);
+  color: var(--text-dim); background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px;
+}
+.plan-tools button:disabled { opacity: 0.3; cursor: default; }
+.plan-tools .danger { color: var(--danger); }
+
+/* ── set rows (entry modal) ── planned = dashed + dim, current = accent, done = green ── */
+.plan-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 4px 6px 8px; border: 1px solid var(--border); border-radius: 10px;
+}
+.plan-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.plan-row-body .log-sub { padding-left: 0; gap: 6px; }
+.plan-row-body .log-num { width: 76px; min-width: 0; flex: 0 1 76px; padding-inline: 6px; }
+.plan-row-body .log-addsub { margin-left: 0; }
+.plan-row-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.plan-row.is-planned { border-style: dashed; }
+.plan-row.is-planned .log-num { background: transparent; border-style: dashed; color: var(--text-dim); font-style: italic; }
+.plan-row.is-current { border-color: var(--accent); }
+.plan-row.is-current .log-num { border-color: var(--accent); }
+.plan-row.is-done { background: color-mix(in srgb, var(--green) 20%, var(--bg-panel)); border-color: var(--green); }
+.plan-tag { font: 700 10px/1 var(--sans); letter-spacing: 0.04em; color: var(--text-dim); }
+.plan-row-del { flex: none; width: 28px; height: 44px; font-size: 16px; color: var(--text-dim); background: none; border: 0; }
+.plan-row-del:hover { color: var(--danger); }
+.plan-check { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; border: 0; }
+.plan-check span {
+  display: grid; place-items: center; width: 28px; height: 28px;
+  font: 700 16px/1 var(--sans); color: #06210f;
+  border: 2px solid var(--accent); border-radius: 8px;
+}
+.plan-row.is-planned .plan-check span { border: 2px dashed var(--faint); }
+.plan-row.is-done .plan-check span { background: var(--green); border-color: var(--green); }
+.plan-check:disabled { opacity: 0.4; cursor: not-allowed; }
+.plan-separate { margin: 0; font-size: 12px; color: var(--text-dim); }
+
+/* ── History: planned vs done ── */
+.plan-history { margin: 2px 0 8px; font: 12px/1.5 var(--sans); color: var(--text-dim); }
+.plan-history summary { display: inline-block; padding: 4px 0; cursor: pointer; list-style: none; }
+.plan-history summary::-webkit-details-marker { display: none; }
+.plan-history summary::after { content: ' ▸'; }
+.plan-history[open] summary::after { content: ' ▾'; }
+.plan-history ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.plan-history li { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 3px 0; }
+.plan-history-name { flex: 1 1 140px; font-family: var(--sans); color: var(--text); }
+.plan-history .is-full { color: var(--green); }

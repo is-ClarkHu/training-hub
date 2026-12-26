@@ -121,7 +121,7 @@ class MemStorage {
 }
 ;(globalThis as { localStorage?: Storage }).localStorage = new MemStorage() as unknown as Storage
 
-const { syncNow, flushToServer } = await import('./SyncEngine')
+const { syncNow, flushToServer, onPulled } = await import('./SyncEngine')
 
 const BASE = 1_700_000_000_000
 const T = (n: number) => new Date(BASE + n).toISOString()
@@ -138,6 +138,27 @@ const upsertsFor = (table: string) => H.ctl.upserts.filter((u) => u.table === ta
 beforeEach(() => { H.reset(); localStorage.clear() })
 
 describe('incremental push/pull', () => {
+  it('tells open screens when a pull brought rows in, and only then', async () => {
+    const seen = vi.fn()
+    const off = onPulled(seen)
+    await syncNow()
+    expect(seen).not.toHaveBeenCalled()
+    setServer('plan_items', [{ id: 'remote', updated_at: T(2) }])
+    await syncNow()
+    expect(seen).toHaveBeenCalledTimes(1)
+    off()
+    setServer('plan_items', [{ id: 'remote2', updated_at: T(3) }])
+    await syncNow()
+    expect(seen).toHaveBeenCalledTimes(1)
+  })
+  it.each(['plan_items', 'planned_sets'])('syncs %s in both directions', async (table) => {
+    setLocal(table, [{ id: 'local', updated_at: T(1) }])
+    setServer(table, [{ id: 'remote', updated_at: T(2) }])
+    await syncNow()
+    expect(getServer(table).map((r) => r.id).sort()).toEqual(['local', 'remote'])
+    expect(getLocal(table).map((r) => r.id).sort()).toEqual(['local', 'remote'])
+  })
+
   it('pushes only rows changed since the push watermark', async () => {
     setLocal('sets', [{ id: 'a', updated_at: T(1) }])
     await syncNow()

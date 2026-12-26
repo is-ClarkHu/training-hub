@@ -26,7 +26,7 @@
 .sport-suggest { width: auto; padding: 9px 14px; white-space: nowrap; }
 .sport-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .sport-toggles { display: flex; align-items: flex-end; gap: 16px; }
-.sport-toggle { display: inline-flex; align-items: center; gap: 6px; font: 12px/1 var(--mono); color: var(--text-dim); }
+.sport-toggle { display: inline-flex; align-items: center; gap: 6px; font: 12px/1 var(--sans); color: var(--text-dim); }
 
 /* charts */
 .sport-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
@@ -47,7 +47,7 @@
 .sport-list-item {
   display: flex; align-items: center; gap: 12px;
   padding: 8px 10px;
-  font: 13px/1 var(--mono);
+  font: 13px/1 var(--sans);
   background: var(--bg-panel);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -76,9 +76,9 @@
   border-radius: 12px;
   max-height: 90svh; overflow-y: auto;
 }
-.sport-dialog h3 { margin: 0; font: 600 16px/1 var(--mono); }
+.sport-dialog h3 { margin: 0; font: 600 16px/1 var(--sans); }
 .sport-tier-row { display: grid; grid-template-columns: 24px 1fr 1fr; align-items: center; gap: 8px; }
-.sport-tier-lv { text-align: center; font: 600 12px/1 var(--mono); color: var(--amber); }
+.sport-tier-lv { text-align: center; font: 600 12px/1 var(--sans); color: var(--amber); }
 .sport-dialog-actions { display: flex; gap: 10px; margin-top: 4px; }
 .sport-dialog-actions .th-btn, .sport-dialog-actions .th-btn-ghost { flex: 1; }
 

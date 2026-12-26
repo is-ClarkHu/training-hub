@@ -18,6 +18,8 @@ const TABLES: TableName[] = [
   'injuries',
   'workout_entries',
   'sets',
+  'plan_items',
+  'planned_sets',
   'sports',
   'sport_sessions',
   'profile',
@@ -234,11 +236,21 @@ async function runSync(uid: string, pushOnly: boolean): Promise<SyncResult> {
 // call always reflects local state written before it.
 let chain: Promise<unknown> = Promise.resolve()
 
+// Screens read Dexie when they open; one that stays open (Log, mid-workout) subscribes
+// here so rows from another device don't sit unseen behind stale numbers.
+const pulledListeners = new Set<() => void>()
+export function onPulled(fn: () => void): () => void {
+  pulledListeners.add(fn)
+  return () => { pulledListeners.delete(fn) }
+}
+
 function enqueue(pushOnly: boolean): Promise<SyncResult | null> {
   const run = chain.then(async (): Promise<SyncResult | null> => {
     const uid = currentUserId()
     if (!uid) return null
-    return runSync(uid, pushOnly)
+    const result = await runSync(uid, pushOnly)
+    if (result.pulled > 0) for (const fn of pulledListeners) fn()
+    return result
   })
   chain = run.catch(() => {}) // keep the queue alive past a failed run
   return run

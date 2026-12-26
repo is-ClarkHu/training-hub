@@ -11,6 +11,7 @@ import type { Exercise, ExerciseSet, OptionalTracker, Sport, SportSession, Worko
 import { sportName, attrLabel } from '../sports'
 import { intimacyCategory, intimacyLabel } from '../intimacy'
 import {
+  SET_TYPE_LABEL,
   ACTIVITY_COLORS,
   displayNote,
   exerciseKind,
@@ -318,7 +319,7 @@ export function EntryCard({
     sets.map((s) => (
       <span key={s.id} className="hist-set">
         {exercise ? formatSetLine(s, exercise.measure_type, lang, exercise.duration_hm) : '–'}
-        {s.set_type !== 'normal' && <em className="hist-settype"> {s.set_type}</em>}
+        {s.set_type !== 'normal' && <em className="hist-settype"> {SET_TYPE_LABEL[s.set_type][lang]}</em>}
         {s.note && <em className="hist-setnote"> · {s.note}</em>}
       </span>
     ))

@@ -53,6 +53,11 @@ more users later needs no schema change — RLS already isolates data.
 | `20260718120000_entry_cycle_assignments` | Many-to-many entry↔cycle assignments (supersedes the single-column link). |
 | `20260909120000_food_file_ai_columns` | Adds `food_log.ai_description` + `public_files.summary` — declared in `20260710170000` but never applied, because they were added inside an already-run `create table if not exists`. |
 
+### Daily plan
+| File | Adds |
+|---|---|
+| `20261225120000_daily_plan` | `plan_items` + `planned_sets` (a date's intended sets) and `sets.planned_set_id` (which planned set a logged set fulfilled). **Apply before merging the client to `main`** (merging deploys): without the column, every push of `sets` fails. |
+
 ## Storage buckets
 `injury-photos`, `food-photos`, `public-files` — all private, one folder per user
 (`<uid>/…`), RLS on `storage.objects` scoping every op to the owner's folder.

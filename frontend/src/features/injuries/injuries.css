@@ -15,16 +15,13 @@
   border-radius: 14px;
 }
 .inj-banner-icon { font-size: 24px; line-height: 1; flex: none; }
-.inj-banner-title { font: 700 13px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--danger); margin-bottom: 6px; }
-/* all-clear (no active injuries) — positive green variant */
-.inj-banner.ok {
-  background: linear-gradient(95deg, rgba(45, 212, 191, 0.14), rgba(45, 212, 191, 0.02));
-  border-color: rgba(45, 212, 191, 0.4);
-  border-left-color: var(--teal);
-}
-.inj-banner-title.ok { color: var(--teal); }
+.inj-banner-title { font: 700 13px/1 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--danger); margin-bottom: 6px; }
+/* one line on the Dashboard */
+.inj-banner.compact { gap: 8px; padding: 8px 12px; margin-bottom: 0; border-radius: 10px; font: 13px/1.4 var(--sans); }
+.inj-banner-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inj-banner-line b { color: var(--danger); }
 .inj-banner-list { display: flex; flex-direction: column; gap: 4px; }
-.inj-banner-item { font: 13px/1.5 var(--mono); color: var(--text-dim); }
+.inj-banner-item { font: 13px/1.5 var(--sans); color: var(--text-dim); }
 .inj-banner-item strong { color: var(--text-bright); }
 
 .inj-head { display: flex; align-items: center; justify-content: space-between; }
@@ -53,10 +50,10 @@
 .inj-card.status-recovered { border-left-color: var(--teal); }
 
 .inj-card-head { display: flex; align-items: center; gap: 10px; }
-.inj-area { font: 600 15px/1.2 var(--mono); color: var(--text-bright); }
+.inj-area { font: 600 15px/1.2 var(--sans); color: var(--text-bright); }
 .inj-status-badge {
   padding: 2px 8px;
-  font: 600 10px/1.4 var(--mono);
+  font: 600 10px/1.4 var(--sans);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   border-radius: 4px;
@@ -73,14 +70,14 @@
 .inj-status-badge.recovered { background: var(--teal); }
 .inj-card-actions { margin-left: auto; display: flex; gap: 10px; }
 
-.inj-meta { display: flex; flex-wrap: wrap; gap: 12px; font: 12px/1.4 var(--mono); color: var(--text-dim); }
+.inj-meta { display: flex; flex-wrap: wrap; gap: 12px; font: 12px/1.4 var(--sans); color: var(--text-dim); }
 .inj-note { margin: 0; font-size: 13px; color: var(--text); }
 
 /* status switch */
 .inj-status-switch { display: flex; flex-wrap: wrap; gap: 2px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; padding: 2px; align-self: flex-start; }
 .inj-status-opt {
   padding: 5px 12px;
-  font: 600 11px/1 var(--mono);
+  font: 600 11px/1 var(--sans);
   color: var(--text-dim);
   background: transparent;
   border: none;
@@ -98,8 +95,8 @@
   border-top: 1px solid var(--border);
 }
 .inj-days { display: flex; align-items: baseline; gap: 8px; }
-.inj-days-n { font: 700 26px/1 var(--mono); color: var(--teal); }
-.inj-days-l { font: 11px/1 var(--mono); color: var(--text-dim); }
+.inj-days-n { font: 700 26px/1 var(--sans); color: var(--teal); }
+.inj-days-l { font: 11px/1 var(--sans); color: var(--text-dim); }
 
 /* Equal-width columns (so the connector lines line up dot-to-dot) with a floor,
    and horizontal scroll below that floor — this is what stops the labels/dates
@@ -126,7 +123,7 @@
 }
 .inj-stage.done .inj-stage-dot { background: var(--teal); border-color: var(--teal); }
 .inj-stage.current .inj-stage-dot { box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.25); }
-.inj-stage-label { font: 10.5px/1.2 var(--mono); color: var(--text-dim); overflow-wrap: anywhere; }
+.inj-stage-label { font: 10.5px/1.2 var(--sans); color: var(--text-dim); overflow-wrap: anywhere; }
 .inj-stage.current .inj-stage-label { color: var(--text-bright); }
 
 /* Stage notes: a readable list under the progress line (long notes flow here
@@ -140,16 +137,16 @@
   border-left: 2px solid color-mix(in srgb, var(--teal) 55%, var(--border));
   border-radius: 8px;
 }
-.inj-stage-notestage { font: 700 11px/1.3 var(--mono); color: var(--teal); }
+.inj-stage-notestage { font: 700 11px/1.3 var(--sans); color: var(--teal); }
 .inj-stage-notetext { font: 12px/1.45 var(--sans); color: var(--text); overflow-wrap: anywhere; }
 
-.inj-activity { display: flex; flex-wrap: wrap; gap: 10px; font: 12px/1.4 var(--mono); color: var(--text-dim); }
+.inj-activity { display: flex; flex-wrap: wrap; gap: 10px; font: 12px/1.4 var(--sans); color: var(--text-dim); }
 .inj-stat { color: var(--ice); }
 
 /* dialog */
 .inj-dialog-backdrop { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(4,10,14,0.7); z-index: 50; }
 .inj-dialog { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 12px; padding: 22px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; max-height: 90svh; overflow-y: auto; }
-.inj-dialog h3 { margin: 0; font: 600 16px/1 var(--mono); }
+.inj-dialog h3 { margin: 0; font: 600 16px/1 var(--sans); }
 .inj-field { display: flex; flex-direction: column; }
 .inj-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .inj-dialog-actions { display: flex; gap: 10px; margin-top: 4px; }
@@ -177,24 +174,24 @@
 .inj-stage-del {
   width: 30px; height: 30px; padding: 0;
   display: grid; place-items: center;
-  font: 700 16px/1 var(--mono); color: var(--text-dim);
+  font: 700 16px/1 var(--sans); color: var(--text-dim);
   background: transparent; border: 1px solid var(--border); border-radius: 6px; cursor: pointer;
 }
 .inj-stage-del:hover { color: var(--danger); border-color: var(--danger); }
 .inj-attach-row { margin-top: 6px; }
 .inj-attach-row .log-row { display: flex; gap: 6px; align-items: center; }
-.inj-hint { margin: 4px 0 0; font: 11px/1.4 var(--mono); color: var(--amber); }
+.inj-hint { margin: 4px 0 0; font: 11px/1.4 var(--sans); color: var(--amber); }
 
 /* timeline extras — scoped to the read-only timeline so it doesn't shrink the
    date <input> in the editor, which reuses the .inj-stage-date class. */
-.inj-stages .inj-stage-date { font: 9px/1 var(--mono); color: var(--text-dim); opacity: 0.7; white-space: nowrap; }
+.inj-stages .inj-stage-date { font: 9px/1 var(--sans); color: var(--text-dim); opacity: 0.7; white-space: nowrap; }
 .inj-timeline.relapsed .inj-stage.done .inj-stage-dot { background: var(--danger); border-color: var(--danger); }
 .inj-timeline.relapsed .inj-stage.done:not(:last-child)::after { background: var(--danger); }
-.inj-relapse-flag { font: 600 12px/1.4 var(--mono); color: var(--danger); }
+.inj-relapse-flag { font: 600 12px/1.4 var(--sans); color: var(--danger); }
 
 /* rehab library (inside Injuries tab) */
 .inj-lib-section { border-top: 1px solid var(--border); padding-top: 12px; }
-.inj-lib-toggle { width: auto; padding: 6px 10px; font: 600 12px/1 var(--mono); }
+.inj-lib-toggle { width: auto; padding: 6px 10px; font: 600 12px/1 var(--sans); }
 .rehab-lib { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
 .rehab-group { display: flex; flex-direction: column; gap: 6px; }
 .rehab-list { display: flex; flex-direction: column; gap: 6px; }
@@ -203,9 +200,9 @@
   padding: 10px 12px; background: var(--bg-panel); border: 1px solid var(--border);
   border-radius: 8px; border-left: 3px solid var(--ice); cursor: pointer;
 }
-.rehab-item-name { font: 600 14px/1.2 var(--mono); color: var(--text-bright); }
+.rehab-item-name { font: 600 14px/1.2 var(--sans); color: var(--text-bright); }
 .rehab-item-purpose { font-size: 12px; color: var(--text); }
-.rehab-item-meta { display: flex; flex-wrap: wrap; gap: 10px; font: 11px/1.4 var(--mono); color: var(--text-dim); }
+.rehab-item-meta { display: flex; flex-wrap: wrap; gap: 10px; font: 11px/1.4 var(--sans); color: var(--text-dim); }
 .rehab-dosage { color: var(--teal); }
 
 /* rehab loop (mounted in Cycle tab) */
@@ -217,12 +214,12 @@
   border: 1px solid var(--border); border-radius: 10px; border-left: 3px solid var(--ice);
 }
 .loop-head { display: flex; align-items: center; gap: 10px; }
-.loop-area { font: 600 15px/1.2 var(--mono); color: var(--text-bright); }
-.loop-days { margin-left: auto; font: 12px/1 var(--mono); color: var(--text-dim); }
+.loop-area { font: 600 15px/1.2 var(--sans); color: var(--text-bright); }
+.loop-days { margin-left: auto; font: 12px/1 var(--sans); color: var(--text-dim); }
 
 .loop-stages { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .loop-stage {
-  padding: 3px 8px; font: 10px/1.3 var(--mono); border-radius: 4px;
+  padding: 3px 8px; font: 10px/1.3 var(--sans); border-radius: 4px;
   color: var(--text-dim); background: var(--bg-input); border: 1px solid var(--border);
 }
 .loop-stage.done { color: var(--text); border-color: var(--teal); }
@@ -231,25 +228,25 @@
 
 .loop-block { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--border); padding-top: 8px; }
 .loop-block-head { display: flex; align-items: center; justify-content: space-between; }
-.loop-block-title { font: 600 12px/1 var(--mono); color: var(--text); letter-spacing: 0.04em; }
+.loop-block-title { font: 600 12px/1 var(--sans); color: var(--text); letter-spacing: 0.04em; }
 .loop-hint { margin: 0; font-size: 12px; color: var(--text-dim); }
 .loop-plan-pick, .loop-plan-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .loop-plan-list { flex-direction: column; }
-.loop-plan-item { display: flex; gap: 10px; font: 13px/1.4 var(--mono); color: var(--text); }
+.loop-plan-item { display: flex; gap: 10px; font: 13px/1.4 var(--sans); color: var(--text); }
 .loop-ex {
-  padding: 5px 10px; font: 12px/1 var(--mono); cursor: pointer;
+  padding: 5px 10px; font: 12px/1 var(--sans); cursor: pointer;
   color: var(--text-dim); background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px;
 }
-.loop-ex.on { color: #04181a; background: var(--teal); border-color: var(--teal); }
+.loop-ex.on { color: var(--on-accent); background: var(--teal); border-color: var(--teal); }
 
-.loop-pain-latest { font: 11px/1 var(--mono); color: var(--text-dim); }
+.loop-pain-latest { font: 11px/1 var(--sans); color: var(--text-dim); }
 .loop-trend-good { color: var(--teal); }
 .loop-trend-bad { color: var(--danger); }
 .loop-pain-input .th-input:first-child { max-width: 110px; }
 .loop-pain-trend { display: flex; flex-wrap: wrap; gap: 6px; }
-.loop-pain-chip { padding: 2px 7px; font: 10px/1.4 var(--mono); color: var(--text-dim); background: var(--bg-input); border-radius: 4px; }
+.loop-pain-chip { padding: 2px 7px; font: 10px/1.4 var(--sans); color: var(--text-dim); background: var(--bg-input); border-radius: 4px; }
 
-.loop-response { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font: 12px/1.4 var(--mono); color: var(--text-dim); border-top: 1px solid var(--border); padding-top: 8px; }
+.loop-response { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font: 12px/1.4 var(--sans); color: var(--text-dim); border-top: 1px solid var(--border); padding-top: 8px; }
 .loop-last { color: var(--text); }
 .loop-hint-inline { margin-left: auto; opacity: 0.7; }
 
@@ -274,5 +271,5 @@
 @media (max-width: 520px) { .inj-grid2 { grid-template-columns: 1fr; } }
 
 /* Derived current-status chip in the stage-history editor header. */
-.inj-cur-status { margin-left: auto; margin-right: 8px; font: 11px/1 var(--mono); color: var(--text-dim); white-space: nowrap; }
+.inj-cur-status { margin-left: auto; margin-right: 8px; font: 11px/1 var(--sans); color: var(--text-dim); white-space: nowrap; }
 .inj-cur-status b { color: var(--teal); font-weight: 700; }

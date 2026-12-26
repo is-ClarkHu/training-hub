@@ -6,7 +6,11 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { TranslationTarget } from '../translation'
 import i18n from './i18n'
 
+const KEY = 'th.lang'
+
 function detect(): TranslationTarget {
+  const saved = typeof localStorage !== 'undefined' && localStorage.getItem(KEY)
+  if (saved === 'en' || saved === 'zh') return saved
   if (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('zh')) {
     return 'zh'
   }
@@ -16,21 +20,26 @@ function detect(): TranslationTarget {
 interface LanguageContextValue {
   lang: TranslationTarget
   setLang: (l: TranslationTarget) => void
-  toggle: () => void
 }
 
 const LanguageContext = createContext<LanguageContextValue | undefined>(undefined)
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<TranslationTarget>(detect)
-  const toggle = () => setLang((l) => (l === 'en' ? 'zh' : 'en'))
+  const [lang, setLangState] = useState<TranslationTarget>(detect)
+  // Remembered per device: the switch lives in Settings now, too far away to flip on
+  // every visit.
+  const setLang = (l: TranslationTarget) => {
+    localStorage.setItem(KEY, l)
+    setLangState(l)
+  }
 
   // Keep i18next (UI chrome) in lockstep with the data language.
   useEffect(() => {
     void i18n.changeLanguage(lang)
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en'
   }, [lang])
   return (
-    <LanguageContext.Provider value={{ lang, setLang, toggle }}>
+    <LanguageContext.Provider value={{ lang, setLang }}>
       {children}
     </LanguageContext.Provider>
   )

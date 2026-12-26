@@ -2,8 +2,12 @@
 // — a strength exercise (→ per-set inputs) or a sport (→ tier + hours). Date is
 // shared; when an active training cycle is set you can tag the cycle day and the
 // day's planned exercises appear as a quick-pick. Local-first writes.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
+  addPlanItems,
+  addPlannedSet,
+  clearPlan,
   createEntryWithSets,
   createSportSession,
   ensureCycleRound,
@@ -13,6 +17,7 @@ import {
   getEntries,
   getExercises,
   getInjuries,
+  getPlan,
   getSetsByEntryIds,
   getSports,
   getSportSessions,
@@ -21,17 +26,24 @@ import {
   logTracker,
   newId,
   patchEntry,
+  patchPlannedSet,
+  patchSet,
   recordCycleDay,
+  removePlanItem,
+  removePlannedSet,
+  reorderPlan,
   softDeleteEntry,
   softDeleteSportSession,
   deleteTrackerEntry,
   today,
   withUndo,
   type NewSetInput,
+  type PlanSeed,
 } from '../../db'
 import { parseNote, noteTagLabel } from '../../translation'
 import { useLanguage } from '../../i18n'
 import { useUndo } from '../../undo'
+import { onPulled } from '../../sync'
 import { fieldLabel } from '../sports'
 import { currentRound, nextRoundIndex, targetRoundFor } from '../cycle/rounds'
 import { cycleDayOptionLabel, cycleDayTitle, dayMatchScore, suggestCycleDay } from '../cycle/day'
@@ -43,6 +55,7 @@ import type {
   IntimacyCategory,
   Injury,
   InjuryModified,
+  PlannedSet,
   Sport,
   SportSession,
   TrainingCycle,
@@ -51,6 +64,11 @@ import type {
 import { AddInjuryDialog, bodyAreaLabel } from '../injuries'
 import { EditEntryDialog } from '../history/EditEntryDialog'
 import { SportSessionDialog } from '../sports'
+import { PlanList } from '../plan/PlanList'
+import { PlanSets, type PlanSetsActions, type PlanSetsHandle } from '../plan/PlanSets'
+import { seedFor, usePlan } from '../plan/usePlan'
+import { PLAN_TABLES, enqueue, tickSet, untickSet, withPlanItem } from '../plan/tick'
+import type { PlanView } from '../plan/plan'
 import { ExercisePicker } from './ExercisePicker'
 import { SetEditor } from './SetEditor'
 import { AddExerciseDialog } from './AddExerciseDialog'
@@ -78,9 +96,18 @@ interface LoggedItem {
   session?: SportSession
 }
 
+/** The stored plan no longer matches the screen (another device changed it). */
+class PlanChanged extends Error {}
+
+const toSeed = (p: PlanSeed): PlanSeed => ({
+  exercise_id: p.exercise_id, cycle_id: p.cycle_id, cycle_day_label: p.cycle_day_label,
+  targets: p.targets.map(({ set_type, weight, reps, duration_sec, per_side, sub_sets }) => ({ set_type, weight, reps, duration_sec, per_side, sub_sets })),
+})
+
 export function LogScreen() {
   const { lang } = useLanguage()
   const { push } = useUndo()
+  const { t } = useTranslation()
   const [date, setDate] = useState(today())
   const [exercises, setExercises] = useState<Exercise[]>([])
   const [sports, setSports] = useState<Sport[]>([])
@@ -97,6 +124,13 @@ export function LogScreen() {
   const [editing, setEditing] = useState<LoggedItem | null>(null)
   const [circuitSel, setCircuitSel] = useState<Set<string>>(new Set())
   const [saving, setSaving] = useState(false)
+  // Plan mode of the entry modal. `seeds` = the day's suggestions as they were when it
+  // opened, so changing the cycle day inside the modal can't swap them out from under it.
+  const [planOpen, setPlanOpen] = useState<{ seeds: PlanSeed[] } | null>(null)
+  const [planPicking, setPlanPicking] = useState(false)
+  const planSets = useRef<PlanSetsHandle>(null)
+  const [listDay, setListDay] = useState<string | null>(null) // the header's cycle day while a modal is open
+  const [metaDirty, setMetaDirty] = useState(false) // note/injury edited since opening
 
   // exercise form
   const [sets, setSets] = useState<SetDraft[]>([emptySet()])
@@ -132,7 +166,12 @@ export function LogScreen() {
       // the day at what that exercise actually trains (`aimCycleDay`). Leaving it
       // fixed is what filed back workouts under the chest day — which completed that
       // day, closed the round, and silently opened the next one.
-      if (active && active.days.length > 0) {
+      // A plan already under way today wins over the next owed day — reopening the app
+      // mid-session must not offer tomorrow's exercises.
+      const planned = (await getPlan(today())).map((p) => p.item)
+        .filter((i) => cs.some((c) => c.id === i.cycle_id && c.days.some((d) => d.label === i.cycle_day_label))).at(-1)
+      if (planned) setCycleSel(`${planned.cycle_id}::${planned.cycle_day_label}`)
+      else if (active && active.days.length > 0) {
         const rv = currentRound(active, byCycle[active.id] ?? [])
         if (rv.nextLabel) setCycleSel(`${active.id}::${rv.nextLabel}`)
       }
@@ -193,6 +232,9 @@ export function LogScreen() {
   const selCycle = cycleSel ? cycles.find((c) => c.id === cycleSel.split('::')[0]) ?? null : null
   const selLabel = cycleSel ? cycleSel.split('::')[1] : ''
   const selDay = selCycle?.days.find((d) => d.label === selLabel) ?? null
+  const [listCycleId, listLabel] = (listDay ?? cycleSel).split('::')
+  const listCycleDay = cycles.find((c) => c.id === listCycleId)?.days.find((d) => d.label === listLabel)
+  const plan = usePlan(date, listCycleDay ? { cycleId: listCycleId, label: listLabel, exerciseIds: (listCycleDay.exercise_ids ?? []).filter((id) => exercises.some((e) => e.id === id)) } : null)
   // Which round this log will land in — resolved exactly the way the write does
   // (`ensureCycleRound` → `targetRoundFor`), so the hint, the warning and the write can
   // never disagree about whether saving starts a new round.
@@ -234,6 +276,16 @@ export function LogScreen() {
     setDayAuto(false)
   }
 
+  // The modal aims the cycle day at the exercise being logged. The header (and the plan
+  // under it) is about the day being trained, so it gets its own day back afterwards.
+  function keepListDay() {
+    setListDay((d) => d ?? cycleSel)
+  }
+  function restoreListDay() {
+    if (listDay !== null) pickCycleDay(listDay)
+    setListDay(null)
+  }
+
   function resetForms() {
     setSets([emptySet()])
     setInjuryMod('none')
@@ -243,8 +295,15 @@ export function LogScreen() {
     setSportCal('')
     setSportBpm('')
     setNote('')
+    setMetaDirty(false)
   }
   function selectExercise(ex: Exercise) {
+    if (!plan.readOnly && (plan.items.some((p) => p.item.exercise_id === ex.id) || plan.suggestions.some((s) => s.exercise_id === ex.id))) {
+      openPlanned(ex)
+      return
+    }
+    setPlanOpen(null)
+    keepListDay()
     setSel({ kind: 'exercise', ex })
     resetForms()
     if (ex.default_per_side) setSets([{ ...emptySet(), per_side: true }]) // learned default (§ per-side)
@@ -256,6 +315,10 @@ export function LogScreen() {
   }
   function closeEntryModal() {
     if (saving) return
+    void planSets.current?.flush()
+    saveMeta()
+    restoreListDay()
+    setPlanOpen(null)
     setSel(null)
     resetForms()
   }
@@ -285,15 +348,135 @@ export function LogScreen() {
     setActiveInjuries((prev) => (inj.status !== 'recovered' ? [inj, ...prev] : prev))
     setInjuryId(inj.id)
     if (injuryMod === 'none') setInjuryMod('reduced')
+    setMetaDirty(true)
     setInjuryDialog(false)
   }
 
-  // day's planned exercises (§6B) as a quick-pick
-  const planExercises: Exercise[] = (() => {
-    const day = selCycle?.days.find((d) => d.label === selLabel)
-    if (!day?.exercise_ids?.length) return []
-    return day.exercise_ids.map((id) => exercises.find((e) => e.id === id)).filter((e): e is Exercise => !!e)
-  })()
+  // The cycle day's exercises, as plain chips when back-filling a past date.
+  const dayExercises: Exercise[] = (selDay?.exercise_ids ?? []).map((id) => exercises.find((e) => e.id === id)).filter((e): e is Exercise => !!e)
+
+  // ── daily plan ──
+  const loggedSetsFor = (exId: string) => logged.filter((i) => i.entry?.exercise_id === exId).flatMap((i) => i.sets ?? [])
+  const planEx = planOpen && sel?.kind === 'exercise' ? sel.ex : null
+  const planStored = planEx ? plan.items.find((p) => p.item.exercise_id === planEx.id) : undefined
+  // A suggestion has no rows yet; stand-in ids are enough to render it.
+  const planRows: PlannedSet[] = planStored?.sets
+    ?? (planOpen?.seeds.find((s) => s.exercise_id === planEx?.id)?.targets ?? []).map((target, i) => ({
+      ...target, id: `seed-${i}`, user_id: '', updated_at: '', deleted: false, plan_item_id: '', set_index: i + 1,
+    }))
+  const planEntry = planStored
+    ? logged.find((i) => i.entry?.exercise_id === planEx!.id && i.sets?.some((s) => planStored.sets.some((p) => p.id === s.planned_set_id)))?.entry
+    : undefined
+
+  const injuryFields = (ex: Exercise) => ({
+    // rehab moves link straight to the injury they rehab (no modified flag);
+    // strength lifts only link when marked reduced/paused.
+    injury_modified: ex.is_rehab || injuryMod === 'none' ? null : injuryMod,
+    injury_id: ex.is_rehab ? injuryId || null : injuryMod === 'none' ? null : injuryId || null,
+  })
+
+  function openPlanned(ex: Exercise) {
+    const stored = plan.items.find((p) => p.item.exercise_id === ex.id)
+    // Undo can un-store the plan while the modal is open; these bring it back as it was.
+    setPlanOpen({ seeds: stored ? plan.items.map(({ item, sets: rows }) => toSeed({ ...item, targets: rows })) : plan.suggestions })
+    keepListDay()
+    setSel({ kind: 'exercise', ex })
+    resetForms()
+    const entry = stored && logged.find((i) => i.entry?.exercise_id === ex.id && i.sets?.some((s) => stored.sets.some((p) => p.id === s.planned_set_id)))?.entry
+    if (entry) {
+      setNote(entry.note_raw)
+      setInjuryMod(entry.injury_modified ?? 'none')
+      setInjuryId(entry.injury_id ?? '')
+      pickCycleDay(entry.cycle_id && entry.cycle_day_label ? `${entry.cycle_id}::${entry.cycle_day_label}` : '')
+    } else if (stored?.item.cycle_id && stored.item.cycle_day_label) {
+      pickCycleDay(`${stored.item.cycle_id}::${stored.item.cycle_day_label}`)
+    } else if (stored) {
+      aimCycleDay(ex)
+    }
+  }
+
+  async function refreshPlan() {
+    await Promise.all([plan.reload(), loadToday(), reloadRounds()])
+  }
+  // Rows from another device: show them now, not after leaving the screen.
+  const onSynced = useRef(() => {})
+  useEffect(() => { onSynced.current = () => { void getExercises().then(setExercises); void refreshPlan() } })
+  useEffect(() => onPulled(() => onSynced.current()), [])
+  function pushPlanUndo(message: string, undo: () => Promise<void>) {
+    push(message, async () => { await undo(); await refreshPlan() })
+  }
+  /** Run a plan write, refresh, and offer its undo. A failure must not look like a save. */
+  async function planWrite(message: string, write: () => Promise<{ undo?: () => Promise<void>; status?: string }>) {
+    try {
+      const { undo, status } = await write()
+      if (undo) pushPlanUndo(message, undo)
+      if (status === 'changed') alert(t('plan.changedElsewhere'))
+    } catch (err) {
+      if (!(err instanceof PlanChanged)) console.error('plan write failed', err)
+      alert(t(err instanceof PlanChanged ? 'plan.changedElsewhere' : 'plan.failed'))
+    }
+    await refreshPlan()
+  }
+
+  const planRef = { date, exerciseId: planEx?.id ?? '', seeds: planOpen?.seeds ?? [] }
+  /** The stored row behind a row on screen; refuses when what's stored isn't what's shown. */
+  const rowId = (p: PlanView, row: number, matches: (s: PlannedSet) => boolean): string => {
+    const stored = planStored ? p.sets.find((s) => s.id === planStored.sets[row].id) : p.sets[row]
+    if (!stored || !matches(stored)) throw new PlanChanged()
+    return stored.id
+  }
+  const planActions: PlanSetsActions = {
+    onEdit: (row, target, matches) => planWrite(t('plan.changed'), () => withPlanItem(planRef, (p) => patchPlannedSet(rowId(p, row, matches), target))),
+    onEditLogged: (id, patch) => planWrite(t('plan.edited'), () => enqueue(() => withUndo(PLAN_TABLES, () => patchSet(id, patch)))),
+    onAdd: (target) => planWrite(t('plan.changed'), () => withPlanItem(planRef, (p) => addPlannedSet(p.item.id, target))),
+    onRemove: (row, matches) => planWrite(t('plan.changed'), () => withPlanItem(planRef, (p) => removePlannedSet(rowId(p, row, matches)))),
+    onTick: (row, matches) => planWrite(t('plan.logged', { name: planEx ? exerciseName(planEx, lang) : '', n: row + 1 }), () => tickSet(
+      { ...planRef, row: planStored ? planStored.sets[row].id : row, matches },
+      { cycle: selCycle, dayLabel: selLabel, note_raw: note, parsed, ...injuryFields(planEx!) },
+      (n) => confirm(t('plan.newRound', { n })),
+    )),
+    onUntick: (id) => planWrite(t('plan.unticked', { name: planEx ? exerciseName(planEx, lang) : '', n: planRows.findIndex((p) => loggedSetsFor(planEx!.id).some((s) => s.id === id && s.planned_set_id === p.id)) + 1 }), () => untickSet(id)),
+  }
+
+  /** Change the list itself. Suggestions are stored first, so what you see is what you edit. */
+  const changePlan = (change: () => Promise<unknown>, extra: PlanSeed[] = []) => planWrite(t('plan.changed'), () =>
+    enqueue(() => withUndo(PLAN_TABLES, async () => {
+      await addPlanItems(date, [...plan.suggestions, ...extra])
+      await change()
+    })))
+  const itemId = async (exId: string) => (await getPlan(date)).find((p) => p.item.exercise_id === exId)?.item.id
+  async function addToPlan(ex: Exercise) {
+    setPlanPicking(false)
+    if (!plan.items.some((p) => p.item.exercise_id === ex.id) && !plan.suggestions.some((s) => s.exercise_id === ex.id)) {
+      const seed = await seedFor(ex.id, date, null)
+      await changePlan(async () => {}, [seed])
+      setPlanOpen({ seeds: [...plan.items.map(({ item, sets: rows }) => toSeed({ ...item, targets: rows })), ...plan.suggestions, seed] })
+      keepListDay()
+      setSel({ kind: 'exercise', ex })
+      resetForms()
+      aimCycleDay(ex)
+      return
+    }
+    openPlanned(ex)
+  }
+
+  // Once the first tick has created the entry, note and injury edits go straight to it.
+  function saveMeta() {
+    if (!metaDirty || !planEntry || !planEx) return
+    const id = planEntry.id
+    const patch = { note_raw: note, note_tags: parsed.tagKeys, ...injuryFields(planEx) }
+    setMetaDirty(false)
+    void enqueue(() => patchEntry(id, patch)).then(loadToday).catch((err) => {
+      console.error('note save failed', err)
+      setMetaDirty(true)
+      alert(t('plan.failed'))
+    })
+  }
+  useEffect(() => {
+    if (!metaDirty || !planEntry) return
+    const timer = setTimeout(saveMeta, 500)
+    return () => clearTimeout(timer)
+  })
 
   function buildSets(): NewSetInput[] {
     if (sel?.kind !== 'exercise') return []
@@ -335,10 +518,7 @@ export function LogScreen() {
           cycle_day_label: roundCycle ? selLabel : null,
           cycle_id: roundCycle?.id ?? null,
           cycle_round_id: round?.id ?? null,
-          // rehab moves link straight to the injury they rehab (no modified flag);
-          // strength lifts only link when marked reduced/paused.
-          injury_modified: sel.ex.is_rehab ? null : injuryMod === 'none' ? null : injuryMod,
-          injury_id: sel.ex.is_rehab ? injuryId || null : injuryMod === 'none' ? null : injuryId || null,
+          ...injuryFields(sel.ex),
         },
         setInputs,
       )
@@ -398,6 +578,7 @@ export function LogScreen() {
   }
 
   function finishSave() {
+    restoreListDay()
     setSel(null)
     resetForms()
     setSaving(false)
@@ -460,7 +641,7 @@ export function LogScreen() {
         {cycles.some((c) => c.days.length > 0) && (
           <div className="log-field">
             <label className="th-label" htmlFor="log-cd">{lang === 'zh' ? '循环日' : 'Cycle day'}</label>
-            <select id="log-cd" className="th-input log-cycleday" value={cycleSel} onChange={(e) => pickCycleDay(e.target.value)}>
+            <select id="log-cd" className="th-input log-cycleday" value={listDay ?? cycleSel} onChange={(e) => pickCycleDay(e.target.value)}>
               <option value="">{lang === 'zh' ? '自由训练 · 不计入分化' : 'Free training · no split'}</option>
               {cycles.filter((c) => c.days.length > 0).map((c) => (
                 <optgroup key={c.id} label={c.name}>
@@ -492,17 +673,80 @@ export function LogScreen() {
         </div>
       )}
 
-      {planExercises.length > 0 && (
+      {(!plan.readOnly || plan.items.length > 0) ? (
+        <PlanList
+          lang={lang}
+          items={plan.items}
+          suggestions={plan.suggestions}
+          exercises={exercises}
+          loggedSets={loggedSetsFor}
+          readOnly={plan.readOnly}
+          onOpen={openPlanned}
+          onAdd={() => setPlanPicking(true)}
+          onReorder={(exIds) => void changePlan(async () => {
+            const byEx = new Map((await getPlan(date)).map((p) => [p.item.exercise_id, p.item.id]))
+            await reorderPlan(exIds.flatMap((id) => byEx.get(id) ?? []))
+          })}
+          onRemove={(exId) => void changePlan(async () => { const id = await itemId(exId); if (id) await removePlanItem(id) })}
+          onClear={() => void planWrite(t('plan.changed'), () => enqueue(() => withUndo(PLAN_TABLES, () => clearPlan(date))))}
+        />
+      ) : dayExercises.length > 0 && (
         <div className="log-plan">
-          <span className="log-group-label">{lang === 'zh' ? '今日计划' : 'Today’s plan'}</span>
           <div className="log-chips">
-            {planExercises.map((ex) => (
-              <button key={ex.id} type="button" className={`log-chip ${sel?.kind === 'exercise' && sel.ex.id === ex.id ? 'is-selected' : ''}`} onClick={() => selectExercise(ex)}>
-                {exerciseName(ex, lang)}
-              </button>
+            {dayExercises.map((ex) => (
+              <button key={ex.id} type="button" className="log-chip" onClick={() => selectExercise(ex)}>{exerciseName(ex, lang)}</button>
             ))}
           </div>
         </div>
+      )}
+
+      {planPicking && (
+        <div className="log-entry-backdrop" onClick={() => setPlanPicking(false)}>
+          <section className="log-entry log-entry-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="log-entry-head">
+              <h3>{t('plan.pick')}</h3>
+              <button className="log-entry-close" type="button" onClick={() => setPlanPicking(false)} aria-label={lang === 'zh' ? '关闭' : 'close'}>×</button>
+            </div>
+            <ExercisePicker lang={lang} exercises={exercises} selectedId={null} onSelect={(ex) => void addToPlan(ex)} />
+          </section>
+        </div>
+      )}
+
+      {/* Above the library: that list is long, and what's done today must not hide under it. */}
+      {logged.length > 0 && (
+        <section className="log-session">
+          <div className="log-session-head">
+            <span className="th-label">{date === today() ? (lang === 'zh' ? '今天已记录' : 'Logged today') : (lang === 'zh' ? '当天已记录' : 'Logged this day')} · {logged.length}</span>
+            {logged.filter((x) => x.kind === 'exercise' && circuitSel.has(x.id)).length >= 2 && (
+              <button className="th-pill accent" type="button" onClick={() => void mergeLoggedCircuit()}>
+                ⛓ {lang === 'zh' ? '合并为循环' : 'merge circuit'}
+              </button>
+            )}
+          </div>
+          <p className="log-session-hint">{lang === 'zh' ? '点一条可修改(组数/日期/分化) · 勾选交替做的动作 → 合并为循环' : 'tap a row to edit (sets/date/split) · tick alternating moves → merge into a circuit'}</p>
+          <ul className="log-session-list">
+            {logged.map((item) => (
+              <li key={item.id} className={`log-session-item ${item.group ? 'grouped' : ''}`}>
+                {item.kind === 'exercise' && (
+                  <input type="checkbox" className="log-session-check" checked={circuitSel.has(item.id)} onChange={() => toggleCircuit(item.id)} aria-label="circuit" />
+                )}
+                <button
+                  type="button"
+                  className="log-session-open"
+                  onClick={() => setEditing(item)}
+                  disabled={!canEditLogged(item)}
+                  title={canEditLogged(item) ? (lang === 'zh' ? '修改这条' : 'edit this entry') : undefined}
+                >
+                  <span className="log-session-name">{item.name}</span>
+                  <span className="log-session-detail">{item.detail}</span>
+                </button>
+                {item.group && <span className="log-tagchip sm">⛓ {lang === 'zh' ? '循环' : 'circuit'}</span>}
+                {item.tagKeys.map((k) => (<span key={k} className="log-tagchip sm">{noteTagLabel(k, lang)}</span>))}
+                <button className="hist-link danger log-session-del" type="button" onClick={() => void deleteLogged(item)}>{lang === 'zh' ? '删除' : 'delete'}</button>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {showIntimacy && (
@@ -550,6 +794,7 @@ export function LogScreen() {
         lang={lang}
         exercises={exercises}
         sports={sports}
+        startAt={listCycleDay?.body_parts[0] ?? ''}
         selectedId={sel ? (sel.kind === 'exercise' ? sel.ex.id : sel.sport.id) : null}
         onSelect={selectExercise}
         onSelectSport={selectSport}
@@ -562,11 +807,11 @@ export function LogScreen() {
           <div className="log-entry-head">
             <h3>{exerciseName(sel.ex, lang)}</h3>
             <div className="log-entry-meta">
-              <span className="log-superset-hint">
+              {(!planEx || sel.ex.is_rehab) && <span className="log-superset-hint">
                 {sel.ex.is_rehab
                   ? (lang === 'zh' ? '康复动作' : 'rehab exercise')
                   : (lang === 'zh' ? '每组可标 超级组/递减/热身' : 'mark each set: superset/dropset/warmup')}
-              </span>
+              </span>}
               <button className="log-entry-close" type="button" onClick={closeEntryModal} aria-label={lang === 'zh' ? '关闭' : 'close'}>×</button>
             </div>
           </div>
@@ -577,7 +822,7 @@ export function LogScreen() {
               phone the header picker is off-screen while you enter sets — which is
               how a back workout kept landing on the chest day. */}
           {cycles.some((c) => c.days.length > 0) && (
-            <div className={`log-field log-entry-cycle ${dayMismatch || opensNewRound ? 'warn' : ''}`}>
+            <div className={`log-field log-entry-cycle ${!planEntry && (dayMismatch || opensNewRound) ? 'warn' : ''}`}>
               <label className="th-label" htmlFor="log-entry-cd">
                 {lang === 'zh' ? '归入分化' : 'Counts toward'}
                 {selCycle && selLabel && (
@@ -589,7 +834,7 @@ export function LogScreen() {
                   <span className="log-entry-auto">{lang === 'zh' ? '按动作自动选择' : 'auto-picked'}</span>
                 )}
               </label>
-              <select id="log-entry-cd" className="th-input" value={cycleSel} onChange={(e) => pickCycleDay(e.target.value)}>
+              <select id="log-entry-cd" className="th-input" value={cycleSel} disabled={!!planEntry} onChange={(e) => pickCycleDay(e.target.value)}>
                 <option value="">{lang === 'zh' ? '自由训练 · 不计入分化' : 'Free training · no split'}</option>
                 {cycles.filter((c) => c.days.length > 0).map((c) => (
                   <optgroup key={c.id} label={c.name}>
@@ -601,7 +846,7 @@ export function LogScreen() {
                   </optgroup>
                 ))}
               </select>
-              {dayMismatch && selDay && (
+              {!planEntry && dayMismatch && selDay && (
                 <p className="log-warn">
                   {lang === 'zh'
                     ? `「${exerciseName(sel.ex, lang)}」不练 ${selDay.label} · ${cycleDayTitle(selDay, lang)}。`
@@ -616,7 +861,7 @@ export function LogScreen() {
                   </button>
                 </p>
               )}
-              {opensNewRound && (
+              {!planEntry && opensNewRound && (
                 <p className="log-warn">
                   {lang === 'zh'
                     ? `⚠ 上一轮已练完(或已跳过) — 保存会开启新一轮 R${newRoundIndex}。`
@@ -646,16 +891,18 @@ export function LogScreen() {
             </div>
           )}
 
-          <SetEditor lang={lang} measureType={sel.ex.measure_type} durationHm={sel.ex.duration_hm} cardio={sel.ex.body_parts.includes('cardio')} sets={sets} onChange={setSets} />
+          {planEx ? (
+            <PlanSets ref={planSets} key={planEx.id} lang={lang} ex={planEx} planned={planRows} logged={loggedSetsFor(planEx.id)} actions={planActions} />
+          ) : <SetEditor lang={lang} measureType={sel.ex.measure_type} durationHm={sel.ex.duration_hm} cardio={sel.ex.body_parts.includes('cardio')} sets={sets} onChange={setSets} />}
 
-          <NoteField lang={lang} note={note} setNote={setNote} tagKeys={parsed.tagKeys} />
+          <NoteField lang={lang} note={note} setNote={(v) => { setNote(v); setMetaDirty(true) }} tagKeys={parsed.tagKeys} />
 
           {sel.ex.is_rehab ? (
             <div className="log-field">
               <label className="th-label">{lang === 'zh' ? '关联伤病 (本动作康复的)' : 'For which injury'}</label>
               <div className="log-row">
                 {activeInjuries.length > 0 && (
-                  <select className="th-input" value={injuryId} onChange={(e) => setInjuryId(e.target.value)}>
+                  <select className="th-input" value={injuryId} onChange={(e) => { setInjuryId(e.target.value); setMetaDirty(true) }}>
                     <option value="">{lang === 'zh' ? '关联伤病…' : 'link injury…'}</option>
                     {activeInjuries.map((i) => (<option key={i.id} value={i.id}>{bodyAreaLabel(i, lang)}</option>))}
                   </select>
@@ -669,13 +916,13 @@ export function LogScreen() {
             <div className="log-field">
               <label className="th-label">{lang === 'zh' ? '伤病影响' : 'Injury impact'}</label>
               <div className="log-row">
-                <select className="th-input" value={injuryMod} onChange={(e) => setInjuryMod(e.target.value as InjuryModified | 'none')}>
+                <select className="th-input" value={injuryMod} onChange={(e) => { setInjuryMod(e.target.value as InjuryModified | 'none'); setMetaDirty(true) }}>
                   <option value="none">{lang === 'zh' ? '无' : 'none'}</option>
                   <option value="reduced">{lang === 'zh' ? '减量' : 'reduced'}</option>
                   <option value="paused">{lang === 'zh' ? '暂停' : 'paused'}</option>
                 </select>
                 {injuryMod !== 'none' && activeInjuries.length > 0 && (
-                  <select className="th-input" value={injuryId} onChange={(e) => setInjuryId(e.target.value)}>
+                  <select className="th-input" value={injuryId} onChange={(e) => { setInjuryId(e.target.value); setMetaDirty(true) }}>
                     <option value="">{lang === 'zh' ? '关联伤病…' : 'link injury…'}</option>
                     {activeInjuries.map((i) => (<option key={i.id} value={i.id}>{bodyAreaLabel(i, lang)}</option>))}
                   </select>
@@ -687,9 +934,13 @@ export function LogScreen() {
             </div>
           )}
 
-          <button className="th-btn" type="button" onClick={saveExercise} disabled={!canSaveExercise}>
-            {saving ? 'Saving…' : lang === 'zh' ? '保存' : 'Save exercise'}
-          </button>
+          {planEx ? (
+            <button className="th-btn" type="button" onClick={closeEntryModal}>{t('plan.done')}</button>
+          ) : (
+            <button className="th-btn" type="button" onClick={saveExercise} disabled={!canSaveExercise}>
+              {saving ? 'Saving…' : lang === 'zh' ? '保存' : 'Save exercise'}
+            </button>
+          )}
           </section>
         </div>
       )}
@@ -748,42 +999,6 @@ export function LogScreen() {
           </button>
           </section>
         </div>
-      )}
-
-      {logged.length > 0 && (
-        <section className="log-session">
-          <div className="log-session-head">
-            <span className="th-label">{lang === 'zh' ? '本次已记录' : 'Logged this session'}</span>
-            {logged.filter((x) => x.kind === 'exercise' && circuitSel.has(x.id)).length >= 2 && (
-              <button className="th-pill accent" type="button" onClick={() => void mergeLoggedCircuit()}>
-                ⛓ {lang === 'zh' ? '合并为循环' : 'merge circuit'}
-              </button>
-            )}
-          </div>
-          <p className="log-session-hint">{lang === 'zh' ? '点一条可修改(组数/日期/分化) · 勾选交替做的动作 → 合并为循环' : 'tap a row to edit (sets/date/split) · tick alternating moves → merge into a circuit'}</p>
-          <ul className="log-session-list">
-            {logged.map((item) => (
-              <li key={item.id} className={`log-session-item ${item.group ? 'grouped' : ''}`}>
-                {item.kind === 'exercise' && (
-                  <input type="checkbox" className="log-session-check" checked={circuitSel.has(item.id)} onChange={() => toggleCircuit(item.id)} aria-label="circuit" />
-                )}
-                <button
-                  type="button"
-                  className="log-session-open"
-                  onClick={() => setEditing(item)}
-                  disabled={!canEditLogged(item)}
-                  title={canEditLogged(item) ? (lang === 'zh' ? '修改这条' : 'edit this entry') : undefined}
-                >
-                  <span className="log-session-name">{item.name}</span>
-                  <span className="log-session-detail">{item.detail}</span>
-                </button>
-                {item.group && <span className="log-tagchip sm">⛓ {lang === 'zh' ? '循环' : 'circuit'}</span>}
-                {item.tagKeys.map((k) => (<span key={k} className="log-tagchip sm">{noteTagLabel(k, lang)}</span>))}
-                <button className="hist-link danger log-session-del" type="button" onClick={() => void deleteLogged(item)}>{lang === 'zh' ? '删除' : 'delete'}</button>
-              </li>
-            ))}
-          </ul>
-        </section>
       )}
 
       {dialog.open && (

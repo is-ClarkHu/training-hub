@@ -210,6 +210,30 @@ export interface ExerciseSet extends SyncFields {
   distance?: number | null           // km
   calories?: number | null           // active kcal
   bpm?: number | null                // average heart rate
+  planned_set_id?: string | null     // the planned set this one fulfilled (daily plan)
+}
+
+// Daily plan: one exercise intended for a date. Exists only once the user (or the AI)
+// touched that date's plan; cycle-day defaults are never stored on their own.
+export interface PlanItem extends SyncFields {
+  date: string
+  exercise_id: string
+  sort_order: number
+  cycle_id: string | null
+  cycle_day_label: string | null
+  source: 'manual' | 'ai'
+  ai_proposal_id: string | null
+}
+
+export interface PlannedSet extends SyncFields {
+  plan_item_id: string
+  set_index: number
+  set_type: SetType
+  weight: number | null
+  reps: number | null
+  duration_sec: number | null
+  per_side: boolean
+  sub_sets: SubSet[]
 }
 
 export interface Sport extends SyncFields {
@@ -460,6 +484,8 @@ export interface Database {
   exercises: Exercise
   workout_entries: WorkoutEntry
   sets: ExerciseSet
+  plan_items: PlanItem
+  planned_sets: PlannedSet
   sports: Sport
   sport_sessions: SportSession
   profile: Profile

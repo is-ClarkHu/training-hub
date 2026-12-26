@@ -1,5 +1,5 @@
 .hist-screen { display: flex; flex-direction: column; gap: 22px; }
-.hist-empty { color: var(--faint); font: 12px var(--mono); }
+.hist-empty { color: var(--faint); font: 12px var(--sans); }
 
 /* Sticky so merge / select / mode stay reachable when scrolled deep into history.
    Opaque bg hides cards scrolling underneath; negative margin cancels the added
@@ -8,6 +8,8 @@
   display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
   position: sticky; top: 0; z-index: 20;
   background: var(--bg); padding: 10px 0; margin-top: -10px;
+  /* full-bleed: a flat block only as wide as the column stands out on the page gradient */
+  box-shadow: 0 0 0 100vmax var(--bg); clip-path: inset(-28px -100vmax 0);
 }
 /* mask the scroll-container top padding so no content peeks above the pinned bar */
 .hist-toolbar::before {
@@ -27,7 +29,7 @@
 }
 .hist-mode-btn:hover { color: var(--accent); border-color: var(--accent); }
 .hist-mode-btn.is-on { color: var(--accent); border-color: var(--accent); }
-.th-pill.accent { color: #04181a; background: var(--teal); border-color: var(--teal); }
+.th-pill.accent { color: var(--on-accent); background: var(--teal); border-color: var(--teal); }
 
 /* Overflow "⋯" menu holding the secondary toolbar actions (values / export /
    reorder). Sits with the view-mode toggle at the right edge of the bar. */
@@ -47,7 +49,7 @@
   display: flex; align-items: center; gap: 8px;
   width: 100%; text-align: left;
   padding: 9px 10px;
-  font: 600 13px/1.1 var(--mono);
+  font: 600 13px/1.1 var(--sans);
   color: var(--text);
   background: none; border: none; border-radius: 7px;
   cursor: pointer;
@@ -58,19 +60,19 @@
 /* Cycle rounds band (§6B) */
 .hist-rounds { display: flex; flex-direction: column; gap: 8px; }
 .hist-rounds-head { display: flex; align-items: baseline; gap: 10px; }
-.hist-rounds-cyc { font: 600 12px/1 var(--mono); color: var(--teal); }
+.hist-rounds-cyc { font: 600 12px/1 var(--sans); color: var(--teal); }
 .hist-rounds-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.hist-rounds-left { margin: 6px 0 0; font: 11px/1.4 var(--mono); color: var(--text-dim); }
+.hist-rounds-left { margin: 6px 0 0; font: 11px/1.4 var(--sans); color: var(--text-dim); }
 .hist-round-row {
   display: flex; align-items: center; gap: 10px;
-  padding: 7px 10px; font: 12px/1 var(--mono); color: var(--text);
+  padding: 7px 10px; font: 12px/1 var(--sans); color: var(--text);
   background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px;
 }
 .hist-round-idx { font-weight: 700; color: var(--teal); min-width: 26px; }
 .hist-round-dates { color: var(--text-dim); }
 .hist-round-days { margin-left: auto; letter-spacing: 2px; }
-.hist-round-badge { padding: 2px 7px; font: 600 10px/1.4 var(--mono); text-transform: uppercase; border-radius: 4px; }
-.hist-round-badge.done { color: #04181a; background: var(--teal); }
+.hist-round-badge { padding: 2px 7px; font: 600 10px/1.4 var(--sans); text-transform: uppercase; border-radius: 4px; }
+.hist-round-badge.done { color: var(--on-accent); background: var(--teal); }
 .hist-round-badge.skip { color: var(--text-dim); border: 1px solid var(--border); }
 .hist-round-badge.open { color: #2a1500; background: var(--amber); }
 
@@ -96,7 +98,7 @@
 }
 .hist-movedate:hover { opacity: 1; }
 .hist-daylabel {
-  font: 11px/1 var(--mono);
+  font: 11px/1 var(--sans);
   color: var(--text-dim);
   background: var(--bg-panel);
   border: 1px solid var(--border);
@@ -111,10 +113,10 @@
 .hist-daylabel:focus { opacity: 0.9; }
 /* loop badge: which split day(s) + round for this date */
 .hist-loop { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.hist-loop-day { font: 12px/1 var(--mono); color: var(--text-dim); }
+.hist-loop-day { font: 12px/1 var(--sans); color: var(--text-dim); }
 .hist-loop-day b { color: var(--teal); font-weight: 700; margin-right: 3px; }
 .hist-loop-round {
-  padding: 2px 7px; font: 700 11px/1.3 var(--mono); color: #04181a;
+  padding: 2px 7px; font: 700 11px/1.3 var(--sans); color: var(--on-accent);
   background: var(--teal); border-radius: 999px;
 }
 .hist-entries { display: flex; flex-direction: column; gap: 8px; }
@@ -135,7 +137,7 @@
 /* body-part chips: horizontal, wrap, never a vertical stack */
 .hist-circuit-bp { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .hist-bpchip {
-  font: 600 10px/1 var(--mono);
+  font: 600 10px/1 var(--sans);
   color: var(--text-dim);
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
@@ -144,7 +146,7 @@
 }
 .hist-circuit-split {
   margin-left: auto; padding: 3px 9px;
-  font: 600 11px/1 var(--mono); color: var(--text-dim); cursor: pointer;
+  font: 600 11px/1 var(--sans); color: var(--text-dim); cursor: pointer;
   background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 6px;
 }
 .hist-circuit-split:hover { color: var(--accent); border-color: var(--accent); }
@@ -182,7 +184,7 @@
 .hist-module[data-count="3"] { flex-grow: 3; flex-basis: min(100%, 560px); }
 .hist-module[data-count="4"] { flex-grow: 4; flex-basis: 100%; }
 .hist-module-head {
-  font: 700 12px/1 var(--mono); letter-spacing: 0.06em; text-transform: uppercase;
+  font: 700 12px/1 var(--sans); letter-spacing: 0.06em; text-transform: uppercase;
   color: var(--text-dim);
 }
 .hist-cards {
@@ -266,7 +268,7 @@
   box-shadow: 0 24px 80px rgba(0,0,0,0.38);
 }
 .hist-assign-head, .hist-assign-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.hist-assign-head h3 { margin: 4px 0 0; font: 800 16px/1.2 var(--mono); color: var(--text-bright); }
+.hist-assign-head h3 { margin: 4px 0 0; font: 800 16px/1.2 var(--sans); color: var(--text-bright); }
 .hist-assign-grid { display: grid; grid-template-columns: minmax(260px, 0.9fr) minmax(320px, 1.1fr); gap: 14px; }
 .hist-assign-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .hist-assign-rounds { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -275,17 +277,17 @@
   color: var(--text); background: var(--bg-input); border: 1px solid var(--border); border-radius: 999px; cursor: pointer;
 }
 .hist-round-pick.on { color: var(--teal); border-color: var(--teal); background: var(--accent-soft); }
-.hist-round-pick span { font: 900 17px/1 var(--mono); }
-.hist-round-pick small { font: 10px/1 var(--mono); color: var(--text-dim); }
-.hist-assign-hint { margin: 10px 0 0; color: var(--text-dim); font: 12px/1.4 var(--mono); }
+.hist-round-pick span { font: 900 17px/1 var(--sans); }
+.hist-round-pick small { font: 10px/1 var(--sans); color: var(--text-dim); }
+.hist-assign-hint { margin: 10px 0 0; color: var(--text-dim); font: 12px/1.4 var(--sans); }
 .hist-assign-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 .hist-day-pick {
   display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 10px;
   color: var(--text); background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; cursor: pointer;
 }
 .hist-day-pick.on { color: var(--teal); border-color: var(--teal); background: var(--accent-soft); }
-.hist-day-pick b { font: 900 14px/1 var(--mono); }
-.hist-day-pick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px/1.2 var(--mono); }
+.hist-day-pick b { font: 900 14px/1 var(--sans); }
+.hist-day-pick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px/1.2 var(--sans); }
 .hist-assign-entries { display: flex; flex-direction: column; gap: 7px; }
 .hist-assign-entry {
   display: grid; grid-template-columns: 18px minmax(0, 1fr) auto minmax(120px, 150px); align-items: center; gap: 8px;
@@ -293,12 +295,12 @@
 }
 .hist-assign-entry.on { color: var(--text-bright); border-color: color-mix(in srgb, var(--teal) 45%, var(--border)); }
 .hist-assign-entry span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 12px/1.2 var(--sans); }
-.hist-assign-entry small { font: 11px/1 var(--mono); color: var(--text-dim); }
+.hist-assign-entry small { font: 11px/1 var(--sans); color: var(--text-dim); }
 .hist-assign-entry .th-input { height: 32px; font-size: 12px; padding: 5px 7px; }
 .hist-assign-actions { justify-content: flex-end; }
 
 /* Multi-target assign dialog: per entry, a list of (split, round, day) rows. */
-.hist-assign-lead { margin: 0 0 4px; font: 12px/1.4 var(--mono); color: var(--text-dim); }
+.hist-assign-lead { margin: 0 0 4px; font: 12px/1.4 var(--sans); color: var(--text-dim); }
 .hist-assign-list { display: flex; flex-direction: column; gap: 12px; max-height: 60vh; overflow-y: auto; padding-right: 4px; }
 .hist-assign-entry-block {
   display: flex; flex-direction: column; gap: 6px;
@@ -306,21 +308,21 @@
 }
 .hist-assign-entry-head { display: flex; align-items: center; gap: 8px; }
 .hist-assign-entry-head .hist-assign-nm { flex: 1; font: 700 13px/1.2 var(--sans); color: var(--text-bright); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hist-assign-entry-head small { font: 11px/1 var(--mono); color: var(--text-dim); flex: none; }
+.hist-assign-entry-head small { font: 11px/1 var(--sans); color: var(--text-dim); flex: none; }
 .hist-assign-mod { flex: none; width: auto; height: 30px; font-size: 12px; padding: 4px 6px; }
-.hist-assign-none { margin: 0; font: 11px/1 var(--mono); color: var(--text-dim); font-style: italic; }
+.hist-assign-none { margin: 0; font: 11px/1 var(--sans); color: var(--text-dim); font-style: italic; }
 .hist-assign-target { display: flex; align-items: center; gap: 6px; }
 .hist-assign-target .th-input { height: 32px; font-size: 12px; padding: 5px 6px; min-width: 0; flex: 1; }
 .hist-assign-x {
   flex: none; width: 28px; height: 28px; padding: 0;
   display: grid; place-items: center;
-  font: 700 16px/1 var(--mono); color: var(--text-dim);
+  font: 700 16px/1 var(--sans); color: var(--text-dim);
   background: none; border: 1px solid var(--border); border-radius: 7px; cursor: pointer;
 }
 .hist-assign-x:hover { color: #f472b6; border-color: #f472b6; }
 .hist-assign-add {
   align-self: flex-start;
-  padding: 5px 10px; font: 600 12px/1 var(--mono); color: var(--accent);
+  padding: 5px 10px; font: 600 12px/1 var(--sans); color: var(--accent);
   background: none; border: 1px dashed color-mix(in srgb, var(--accent) 50%, var(--border)); border-radius: 7px; cursor: pointer;
 }
 .hist-assign-add:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
@@ -341,7 +343,7 @@
 }
 .hist-assign-row.on { color: var(--text-bright); border-color: color-mix(in srgb, var(--teal) 45%, var(--border)); }
 .hist-assign-nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 12px/1.2 var(--sans); }
-.hist-assign-row small { font: 11px/1 var(--mono); color: var(--text-dim); }
+.hist-assign-row small { font: 11px/1 var(--sans); color: var(--text-dim); }
 .hist-assign-row .th-input { height: 32px; font-size: 12px; padding: 5px 6px; min-width: 0; }
 
 @media (max-width: 760px) {
@@ -362,7 +364,7 @@
 }
 .rev-head { display: flex; align-items: baseline; justify-content: space-between; }
 .rev-title { font: 700 15px/1 var(--sans); color: var(--text-bright); }
-.rev-count { font: 12px/1 var(--mono); color: var(--text-dim); }
+.rev-count { font: 12px/1 var(--sans); color: var(--text-dim); }
 .rev-date { font: 12px/1 var(--mono); color: var(--faint); }
 .rev-row-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .rev-name { font: 700 15px/1.2 var(--sans); color: var(--text-bright); }
@@ -402,11 +404,11 @@
 .hist-setnote { color: var(--faint); font-style: italic; }
 
 .hist-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.hist-note-inline { font: 12px var(--mono); color: var(--text-dim); }
+.hist-note-inline { font: 12px var(--sans); color: var(--text-dim); }
 
 .hist-badge {
   padding: 2px 8px;
-  font: 700 10px/1.4 var(--mono);
+  font: 700 10px/1.4 var(--sans);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   border-radius: 999px;
@@ -416,7 +418,7 @@
 .hist-badge.injury { color: #2a0000; background: var(--danger); }
 .hist-sport-level {
   padding: 4px 9px;
-  font: 800 11px/1 var(--mono);
+  font: 800 11px/1 var(--sans);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #04181a;
@@ -428,7 +430,7 @@
 
 .hist-intimacy-pill {
   padding: 4px 10px;
-  font: 700 12px/1 var(--mono);
+  font: 700 12px/1 var(--sans);
   /* theme var: light pink on dark, deep rose on white — the hardcoded near-white
      pink was invisible on the light-mode pink background. */
   color: var(--intimacy-ink);
@@ -439,7 +441,7 @@
 
 .hist-link {
   background: none; border: none; padding: 0;
-  font: 12px/1 var(--mono); color: var(--cyan); cursor: pointer;
+  font: 12px/1 var(--sans); color: var(--cyan); cursor: pointer;
 }
 .hist-link.danger { color: var(--danger); }
 .hist-link.on { color: var(--lime); }
@@ -447,7 +449,7 @@
 
 /* cycle picker (assign step 1) */
 .hist-cyclepick { max-width: 560px; }
-.hist-cyclepick-hint { margin: 0; font: 12px/1.4 var(--mono); color: var(--text-dim); }
+.hist-cyclepick-hint { margin: 0; font: 12px/1.4 var(--sans); color: var(--text-dim); }
 .hist-cyclepick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .hist-cyclepick-card {
   display: flex; flex-direction: column; align-items: center; gap: 6px;
@@ -455,19 +457,19 @@
   background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px;
 }
 .hist-cyclepick-card:hover { border-color: var(--accent); }
-.hist-cyclepick-name { font: 600 12px/1.3 var(--mono); color: var(--text-bright); }
+.hist-cyclepick-name { font: 600 12px/1.3 var(--sans); color: var(--text-bright); }
 .hist-cyclepick-body { width: 100%; pointer-events: none; }
 .hist-cyclepick-loop { display: inline-flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
 .hist-cyclepick-day {
   width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center;
-  font: 700 12px/1 var(--mono); color: var(--text-dim);
+  font: 700 12px/1 var(--sans); color: var(--text-dim);
   border: 1px solid var(--border); border-radius: 50%;
 }
-.hist-cyclepick-day.done { color: #04181a; background: var(--teal); border-color: var(--teal); }
+.hist-cyclepick-day.done { color: var(--on-accent); background: var(--teal); border-color: var(--teal); }
 
 /* ── long-image export ─────────────────────────────────────── */
 .hx-opts { display: flex; flex-wrap: wrap; gap: 14px; margin: 4px 0; }
-.hx-opts label { display: inline-flex; align-items: center; gap: 6px; font: 13px/1 var(--mono); color: var(--text); cursor: pointer; }
+.hx-opts label { display: inline-flex; align-items: center; gap: 6px; font: 13px/1 var(--sans); color: var(--text); cursor: pointer; }
 /* Self-contained segmented control. It used to borrow `.cyc-seg` from cycle.css,
    which is only loaded once the lazy Cycle screen mounts — so opening Export
    without ever visiting Cycle rendered bare unstyled buttons and clicking a
@@ -479,14 +481,14 @@
 }
 .hx-seg button {
   padding: 7px 14px;
-  font: 700 12px/1 var(--mono);
+  font: 700 12px/1 var(--sans);
   color: var(--text-dim); background: none; border: none; border-radius: 6px;
   cursor: pointer;
   transition: color 0.15s, background 0.15s;
 }
 .hx-seg button:hover { color: var(--text); }
 .hx-seg button.on { color: var(--on-accent); background: var(--accent); }
-.hx-count { margin: 0; font: 11px/1 var(--mono); color: var(--text-dim); }
+.hx-count { margin: 0; font: 11px/1 var(--sans); color: var(--text-dim); }
 /* Live preview of the sheet — the layout choice is otherwise invisible until
    after the PNG downloads. Scaled down; the real sheet stays 1080 wide. */
 .hx-preview {
@@ -499,7 +501,7 @@
   mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
 }
 .hx-preview-inner { transform-origin: top left; pointer-events: none; }
-.hx-preview-cap { margin: 6px 0 0; font: 10px/1 var(--mono); color: var(--text-dim); text-align: center; }
+.hx-preview-cap { margin: 6px 0 0; font: 10px/1 var(--sans); color: var(--text-dim); text-align: center; }
 /* off-screen sheet that html-to-image snapshots */
 .hx-holder { position: fixed; left: -10000px; top: 0; pointer-events: none; opacity: 1; z-index: -1; }
 /* 1080, not 720: module flex-basis grows with the exercise count (up to 100%), so
@@ -520,8 +522,8 @@
   align-items: start;
 }
 .hx-title { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 2px solid var(--teal); }
-.hx-title strong { font: 700 20px/1 var(--display, var(--mono)); color: var(--text-bright); letter-spacing: 1px; }
-.hx-title span { font: 13px/1 var(--mono); color: var(--text-dim); }
+.hx-title strong { font: 700 20px/1 var(--display); color: var(--text-bright); letter-spacing: 1px; }
+.hx-title span { font: 13px/1 var(--sans); color: var(--text-dim); }
 /* The sheet renders History's own rows (./rows), so it inherits every .hist-*
    style and stays in sync by construction. Only two things differ from the live
    screen: interactive chrome has no meaning in a PNG, and the sheet is a fixed

@@ -8,7 +8,7 @@ import type { TableName } from '../supabase/types'
 const TABLES: TableName[] = [
   'exercises', 'workout_entries', 'sets', 'sports', 'sport_sessions', 'profile',
   'injuries', 'training_cycle', 'optional_trackers', 'translation_dictionary',
-  'chat_messages', 'insights',
+  'chat_messages', 'insights', 'plan_items', 'planned_sets',
 ]
 
 export interface Backup {
@@ -81,6 +81,7 @@ export async function importBackup(json: string): Promise<{ imported: number; ta
     }
   }
   repoint('workout_entries', 'exercise_id', exRemap)
+  repoint('plan_items', 'exercise_id', exRemap)
   repoint('sport_sessions', 'sport_id', spRemap)
 
   // Claim every restored row for the logged-in user and bump updated_at, so a backup

@@ -7,10 +7,68 @@
     "Injuries": "Injuries",
     "Cycle": "Cycle",
     "Assistant": "Assistant",
-    "Settings": "Settings"
+    "Settings": "Settings",
+    "more": "More"
   },
   "app": {
     "signOut": "Sign out",
-    "syncNow": "Sync now"
+    "syncNow": "Sync now",
+    "language": "Language"
+  },
+  "plan": {
+    "title": "Today’s plan",
+    "sets": "{{done}}/{{total}} sets",
+    "addExercise": "+ Add exercise",
+    "edit": "Edit",
+    "done": "Done",
+    "clear": "Clear plan",
+    "moveUp": "move up",
+    "moveDown": "move down",
+    "remove": "remove",
+    "removeSet": "remove set",
+    "addSet": "+ Add set",
+    "tag": "plan",
+    "tick": "set {{n}} done",
+    "note": "+ note",
+    "notePlaceholder": "set note (e.g. to failure)",
+    "separate": "+{{count}} logged separately",
+    "pick": "Add to plan",
+    "logged": "Logged “{{name}}” set {{n}}",
+    "unticked": "Removed “{{name}}” set {{n}}",
+    "changed": "Plan updated",
+    "edited": "Set updated",
+    "newRound": "The last round is complete (or was skipped) — saving this starts round R{{n}}. Continue?",
+    "failed": "Couldn’t save. Try again.",
+    "history": "Plan {{planned}} · done {{done}}",
+    "changedElsewhere": "The plan changed on another device. Check the numbers, then try again."
+  },
+  "dash": {
+    "days": "Days this week",
+    "sets": "Sets this week",
+    "hours": "Sport this week",
+    "records": "New records",
+    "dayUnit": "d",
+    "hourUnit": "h",
+    "avg": "4-wk avg {{n}}",
+    "last30": "Last 30 days",
+    "weekly": "Weekly sets",
+    "weeklyAvg": "8-wk avg {{n}}",
+    "setCount": "{{n}} sets",
+    "parts": "Sets by body part",
+    "partsSub": "Last 4 weeks",
+    "partsPrev": "4 weeks before",
+    "activity": "Training days by month",
+    "dayCount": "{{label}}: {{n}} d ({{volume}})",
+    "progress": "Progress",
+    "weight_reps": "Est. 1RM",
+    "reps_only": "Reps",
+    "duration": "Time",
+    "assisted": "assist, lower is better",
+    "noData": "No data yet",
+    "injuries": "{{count}} active",
+    "noSport": "No sessions yet for this sport."
+  },
+  "assistant": {
+    "perms": "AI can read: {{n}}"
   }
 }

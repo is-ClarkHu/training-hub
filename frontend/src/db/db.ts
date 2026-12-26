@@ -10,6 +10,8 @@ import type {
   Exercise,
   WorkoutEntry,
   ExerciseSet,
+  PlanItem,
+  PlannedSet,
   Sport,
   SportSession,
   Profile,
@@ -41,6 +43,8 @@ export class TrainingHubDB extends Dexie {
   exercises!: Table<Exercise, string>
   workout_entries!: Table<WorkoutEntry, string>
   sets!: Table<ExerciseSet, string>
+  plan_items!: Table<PlanItem, string>
+  planned_sets!: Table<PlannedSet, string>
   sports!: Table<Sport, string>
   sport_sessions!: Table<SportSession, string>
   profile!: Table<Profile, string>
@@ -164,6 +168,11 @@ export class TrainingHubDB extends Dexie {
         })
         if (rows.length) await tx.table('entry_cycle_assignments').bulkPut(rows)
       })
+    // v11: daily plan — planned exercises per date and their target sets.
+    this.version(11).stores({
+      plan_items: 'id, date, exercise_id, updated_at',
+      planned_sets: 'id, plan_item_id, updated_at',
+    })
   }
 }
 

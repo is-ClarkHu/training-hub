@@ -1,7 +1,7 @@
 .cyc-screen { display: flex; flex-direction: column; gap: 18px; }
 
 .cyc-todaynext, .cyc-plan, .cyc-recovery, .cyc-cycles, .cyc-round, .cyc-rounds-hist, .cyc-body { display: flex; flex-direction: column; gap: 10px; }
-.cyc-body-sub { margin-left: 6px; font: 11px/1 var(--mono); color: var(--text-dim); }
+.cyc-body-sub { margin-left: 6px; font: 11px/1 var(--sans); color: var(--text-dim); }
 
 /* Main split + specialty loops. One main visual stays dominant; additional
    loops stack in the side rail. */
@@ -22,13 +22,13 @@
 .cyc-visual.primary { min-height: 360px; }
 .cyc-visual.secondary { min-height: 0; padding: 12px; }
 .cyc-visual-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.cyc-visual-head h3 { margin: 4px 0 0; font: 700 16px/1.15 var(--mono); color: var(--text-bright); }
+.cyc-visual-head h3 { margin: 4px 0 0; font: 700 16px/1.15 var(--sans); color: var(--text-bright); }
 .cyc-visual.secondary .cyc-visual-head h3 { font-size: 13px; }
-.cyc-visual-round { font: 800 18px/1 var(--mono); color: var(--teal); }
+.cyc-visual-round { font: 800 18px/1 var(--sans); color: var(--teal); }
 .cyc-visual-body { flex: 1; display: grid; place-items: center; min-height: 0; }
 .cyc-visual-foot {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
-  font: 11px/1.3 var(--mono); color: var(--text-dim);
+  font: 11px/1.3 var(--sans); color: var(--text-dim);
 }
 .cyc-pie { position: relative; width: 260px; max-width: 100%; aspect-ratio: 1; }
 .cyc-pie.compact { width: 156px; }
@@ -51,14 +51,14 @@
 }
 .cyc-pie-label {
   fill: var(--text-dim);
-  font: 900 7px/1 var(--mono);
+  font: 900 7px/1 var(--sans);
   pointer-events: none;
 }
 .cyc-pie.compact .cyc-pie-label { font-size: 8px; }
 .cyc-pie-label.done { fill: #04181a; }
 .cyc-pie-hole { fill: var(--bg-panel); stroke: var(--border); stroke-width: 1; }
-.cyc-pie-center { fill: var(--text-bright); font: 900 10px/1 var(--mono); }
-.cyc-pie-caption { fill: var(--text-dim); font: 700 3.5px/1 var(--mono); text-transform: uppercase; }
+.cyc-pie-center { fill: var(--text-bright); font: 900 10px/1 var(--sans); }
+.cyc-pie-caption { fill: var(--text-dim); font: 700 3.5px/1 var(--sans); text-transform: uppercase; }
 .cyc-pie-tip {
   position: absolute;
   right: 4px;
@@ -76,15 +76,15 @@
 }
 .cyc-pie-tip strong {
   color: var(--text-bright);
-  font: 700 11px/1.25 var(--mono);
+  font: 700 11px/1.25 var(--sans);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cyc-pie-tip span { color: var(--text-dim); font: 10px/1.2 var(--mono); }
+.cyc-pie-tip span { color: var(--text-dim); font: 10px/1.2 var(--sans); }
 .cyc-pie-tip em {
   color: var(--text);
-  font: 10px/1.25 var(--mono);
+  font: 10px/1.25 var(--sans);
   font-style: normal;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -127,14 +127,14 @@
 .cyc-plan-card.primary { grid-column: 1 / -1; }
 .cyc-plan-grid.has-side-detail .cyc-plan-card.primary { grid-column: auto; }
 .cyc-plan-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-.cyc-plan-title strong { color: var(--text-bright); font: 700 14px/1.2 var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cyc-plan-title strong { color: var(--text-bright); font: 700 14px/1.2 var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cyc-plan-title span {
   flex: none;
   padding: 2px 7px;
-  color: #04181a;
+  color: var(--on-accent);
   background: var(--teal);
   border-radius: 4px;
-  font: 700 10px/1.3 var(--mono);
+  font: 700 10px/1.3 var(--sans);
   text-transform: uppercase;
 }
 .cyc-plan-card:not(.active) .cyc-plan-title span { color: var(--text-dim); background: var(--bg-input); border: 1px solid var(--border); }
@@ -166,15 +166,15 @@
   color: var(--text-dim);
   border: 1px solid var(--border);
   border-radius: 50%;
-  font: 800 12px/1 var(--mono);
+  font: 800 12px/1 var(--sans);
 }
-.cyc-plan-row.done .cyc-plan-label { color: #04181a; background: var(--teal); border-color: var(--teal); }
+.cyc-plan-row.done .cyc-plan-label { color: var(--on-accent); background: var(--teal); border-color: var(--teal); }
 .cyc-plan-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.cyc-plan-main strong { color: var(--text); font: 700 12px/1.2 var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cyc-plan-main em { color: var(--text-dim); font: 11px/1.25 var(--mono); font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cyc-plan-state { color: var(--text-dim); font: 700 11px/1 var(--mono); text-align: center; }
+.cyc-plan-main strong { color: var(--text); font: 700 12px/1.2 var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cyc-plan-main em { color: var(--text-dim); font: 11px/1.25 var(--sans); font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cyc-plan-state { color: var(--text-dim); font: 700 11px/1 var(--sans); text-align: center; }
 .cyc-plan-row.done .cyc-plan-state { color: var(--teal); }
-.cyc-plan-date { color: var(--text-dim); font: 600 11px/1 var(--mono); text-align: right; }
+.cyc-plan-date { color: var(--text-dim); font: 600 11px/1 var(--sans); text-align: right; }
 .cyc-plan-hover {
   position: absolute;
   z-index: 20;
@@ -195,9 +195,9 @@
   left: auto;
   right: calc(100% + 8px);
 }
-.cyc-plan-hover strong { color: var(--text-bright); font: 700 12px/1.25 var(--mono); }
-.cyc-plan-hover span { color: var(--text-dim); font: 11px/1.25 var(--mono); }
-.cyc-plan-hover em { color: var(--text); font: 11px/1.35 var(--mono); font-style: normal; }
+.cyc-plan-hover strong { color: var(--text-bright); font: 700 12px/1.25 var(--sans); }
+.cyc-plan-hover span { color: var(--text-dim); font: 11px/1.25 var(--sans); }
+.cyc-plan-hover em { color: var(--text); font: 11px/1.35 var(--sans); font-style: normal; }
 
 @media (max-width: 760px) {
   .cyc-plan-grid.has-side-detail { grid-template-columns: 1fr; }
@@ -217,31 +217,31 @@
 
 /* Current round card */
 .cyc-round-head { display: flex; align-items: center; gap: 10px; }
-.cyc-round-num { font: 700 14px/1 var(--mono); color: var(--teal); }
+.cyc-round-num { font: 700 14px/1 var(--sans); color: var(--teal); }
 .cyc-round-skip-btn { margin-left: auto; }
 .cyc-round-days { display: flex; flex-wrap: wrap; gap: 8px; }
 .cyc-round-day {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 34px; height: 34px; padding: 0 8px;
-  font: 700 14px/1 var(--mono); color: var(--text-dim);
+  font: 700 14px/1 var(--sans); color: var(--text-dim);
   background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px;
 }
-.cyc-round-day.done { color: #04181a; background: var(--teal); border-color: var(--teal); }
+.cyc-round-day.done { color: var(--on-accent); background: var(--teal); border-color: var(--teal); }
 .cyc-round-day.next { color: var(--teal); border-color: var(--teal); border-style: dashed; }
-.cyc-round-hint { font: 12px/1.4 var(--mono); color: var(--text-dim); }
+.cyc-round-hint { font: 12px/1.4 var(--sans); color: var(--text-dim); }
 
 /* Round history list */
 .cyc-rounds-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .cyc-round-row {
   display: flex; align-items: center; gap: 10px;
-  padding: 7px 10px; font: 12px/1 var(--mono); color: var(--text);
+  padding: 7px 10px; font: 12px/1 var(--sans); color: var(--text);
   background: var(--bg-panel); border: 1px solid var(--border); border-radius: 8px;
 }
 .cyc-round-row-idx { font-weight: 700; color: var(--teal); min-width: 26px; }
 .cyc-round-row-dates { color: var(--text-dim); }
 .cyc-round-row-days { margin-left: auto; letter-spacing: 2px; }
-.cyc-round-badge { padding: 2px 7px; font: 600 10px/1.4 var(--mono); text-transform: uppercase; border-radius: 4px; }
-.cyc-round-badge.done { color: #04181a; background: var(--teal); }
+.cyc-round-badge { padding: 2px 7px; font: 600 10px/1.4 var(--sans); text-transform: uppercase; border-radius: 4px; }
+.cyc-round-badge.done { color: var(--on-accent); background: var(--teal); }
 .cyc-round-badge.skip { color: var(--text-dim); border: 1px solid var(--border); }
 .cyc-round-badge.open { color: #04181a; background: var(--amber, #f5b544); }
 .cyc-round-actions { display: inline-flex; gap: 4px; }
@@ -255,7 +255,7 @@
   background: var(--bg-panel);
   border: 1px solid var(--border);
   border-radius: 10px;
-  font: 600 14px/1 var(--mono);
+  font: 600 14px/1 var(--sans);
 }
 .cyc-tn-last { color: var(--text-dim); }
 .cyc-arrow { color: var(--text-dim); }
@@ -271,8 +271,8 @@
   border-radius: 8px;
 }
 .cyc-rec.overdue { border-color: var(--amber); }
-.cyc-rec-bp { font: 12px/1 var(--mono); color: var(--text-dim); }
-.cyc-rec-days { font: 700 18px/1 var(--mono); color: var(--teal); }
+.cyc-rec-bp { font: 12px/1 var(--sans); color: var(--text-dim); }
+.cyc-rec-days { font: 700 18px/1 var(--sans); color: var(--teal); }
 .cyc-rec.overdue .cyc-rec-days { color: var(--amber); }
 
 .cyc-add { display: flex; gap: 8px; }
@@ -287,12 +287,12 @@
   border-radius: 8px;
 }
 .cyc-card-head { display: flex; align-items: center; gap: 12px; }
-.cyc-name { font: 600 14px/1 var(--mono); color: var(--text-bright); }
-.cyc-active-badge { padding: 2px 8px; font: 600 10px/1.4 var(--mono); text-transform: uppercase; color: #04181a; background: var(--teal); border-radius: 4px; }
-.cyc-mode-badge { padding: 2px 8px; font: 600 10px/1.4 var(--mono); text-transform: uppercase; color: var(--text-dim); border: 1px solid var(--border); border-radius: 4px; }
+.cyc-name { font: 600 14px/1 var(--sans); color: var(--text-bright); }
+.cyc-active-badge { padding: 2px 8px; font: 600 10px/1.4 var(--sans); text-transform: uppercase; color: var(--on-accent); background: var(--teal); border-radius: 4px; }
+.cyc-mode-badge { padding: 2px 8px; font: 600 10px/1.4 var(--sans); text-transform: uppercase; color: var(--text-dim); border: 1px solid var(--border); border-radius: 4px; }
 .cyc-card-actions { margin-left: auto; display: flex; gap: 10px; }
 .cyc-days { display: flex; flex-direction: column; gap: 4px; }
-.cyc-day { font: 13px/1.4 var(--mono); color: var(--text); }
+.cyc-day { font: 13px/1.4 var(--sans); color: var(--text); }
 .cyc-day strong { color: var(--amber); }
 .cyc-day em { margin-left: 6px; color: var(--text-dim); font-style: normal; font-size: 11px; }
 .cyc-empty { color: var(--text-dim); font-size: 13px; }
@@ -322,17 +322,17 @@
   box-shadow: 0 24px 80px rgba(0,0,0,0.45);
 }
 .cyc-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.cyc-dialog-head h3 { margin: 0; font: 700 16px/1 var(--mono); color: var(--text-bright); }
+.cyc-dialog-head h3 { margin: 0; font: 700 16px/1 var(--sans); color: var(--text-bright); }
 .cyc-dialog-x {
   width: 30px; height: 30px; padding: 0;
-  font: 18px/1 var(--mono); color: var(--text-dim);
+  font: 18px/1 var(--sans); color: var(--text-dim);
   background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px;
 }
 .cyc-dialog-controls { display: flex; flex-wrap: wrap; gap: 10px; }
 .cyc-seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; }
 .cyc-seg button {
   width: auto; padding: 6px 10px;
-  font: 700 11px/1 var(--mono);
+  font: 700 11px/1 var(--sans);
   color: var(--text-dim);
   background: transparent; border: none; border-radius: 6px;
 }
@@ -344,19 +344,19 @@
 .cyc-del { width: 32px; background: transparent; border: 1px solid var(--border); border-radius: 6px; color: var(--text-dim); }
 .cyc-del:hover { color: var(--danger); border-color: var(--danger); }
 .cyc-bp-row { display: flex; flex-wrap: wrap; gap: 4px; }
-.cyc-bp { padding: 4px 8px; font: 11px/1 var(--mono); color: var(--text-dim); background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+.cyc-bp { padding: 4px 8px; font: 11px/1 var(--sans); color: var(--text-dim); background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
 .cyc-bp:hover:not(.on) { color: var(--text-bright); border-color: var(--faint); }
 .cyc-bp.on { color: var(--on-accent); background: var(--cyan); border-color: var(--cyan); }
 .cyc-region-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding-top: 2px; }
-.cyc-region { padding: 4px 8px; font: 11px/1 var(--mono); color: var(--text-dim); background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; }
+.cyc-region { padding: 4px 8px; font: 11px/1 var(--sans); color: var(--text-dim); background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; }
 .cyc-region:hover:not(.on) { color: var(--text-bright); border-color: var(--faint); }
-.cyc-region.on { color: #04181a; background: var(--teal); border-color: var(--teal); }
+.cyc-region.on { color: var(--on-accent); background: var(--teal); border-color: var(--teal); }
 .cyc-add-day { width: auto; align-self: flex-start; padding: 7px 12px; }
 
 /* attach exercises to a day */
 .cyc-ex-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.cyc-ex-hint { font: 11px/1 var(--mono); color: var(--text-dim); margin-right: 4px; }
-.cyc-ex { padding: 4px 8px; font: 11px/1 var(--mono); color: var(--text-dim); background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+.cyc-ex-hint { font: 11px/1 var(--sans); color: var(--text-dim); margin-right: 4px; }
+.cyc-ex { padding: 4px 8px; font: 11px/1 var(--sans); color: var(--text-dim); background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
 .cyc-ex:hover:not(.on) { color: var(--text-bright); border-color: var(--faint); }
 .cyc-ex.on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
 
@@ -364,7 +364,7 @@
 .cyc-lib-toggle {
   align-self: flex-start;
   padding: 6px 0;
-  font: 600 12px/1 var(--mono);
+  font: 600 12px/1 var(--sans);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-dim);
@@ -376,7 +376,7 @@
 .cyc-lib-group { display: flex; flex-direction: column; gap: 6px; }
 .cyc-lib-item {
   padding: 6px 10px;
-  font: 12px/1 var(--mono);
+  font: 12px/1 var(--sans);
   color: var(--text);
   background: var(--bg-panel);
   border: 1px solid var(--border);
@@ -389,14 +389,14 @@
 .cyc-categories { display: flex; flex-direction: column; gap: 8px; }
 .cyc-cat-list { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .cyc-cat-chip {
-  padding: 6px 12px; font: 12px/1 var(--mono); color: var(--text);
+  padding: 6px 12px; font: 12px/1 var(--sans); color: var(--text);
   background: var(--bg-input); border: 1px solid var(--border); border-radius: 999px;
   cursor: pointer; transition: border-color 0.15s, color 0.15s;
 }
 .cyc-cat-chip:hover { border-color: var(--accent); color: var(--text-bright); }
 .cyc-cat-custom { color: var(--accent); margin-left: 4px; }
 .cyc-cat-add { width: auto; padding: 6px 12px; font-size: 12px; }
-.cyc-cat-usedhint { margin: 0 0 4px; font: 11px/1.4 var(--mono); color: var(--faint); }
+.cyc-cat-usedhint { margin: 0 0 4px; font: 11px/1.4 var(--sans); color: var(--faint); }
 
 @media (max-width: 720px) {
   /* Stack the main split on top (full width), then pack the side loops two-up

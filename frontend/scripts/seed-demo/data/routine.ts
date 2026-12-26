@@ -172,7 +172,7 @@ export function buildTraining(): Built {
   return { cycles, rounds, entries, sets, assignments }
 }
 
-function entry(id: string, date: string, exerciseId: string, cycleId: string, roundId: string, dayLabel: string, iso: string, isSuperset: boolean, group: string | null): Row {
+export function entry(id: string, date: string, exerciseId: string, cycleId: string, roundId: string, dayLabel: string, iso: string, isSuperset: boolean, group: string | null): Row {
   return {
     id, date, exercise_id: exerciseId, is_superset: isSuperset, superset_group: group,
     note_raw: '', note_tags: [], cycle_day_label: dayLabel, cycle_id: cycleId, cycle_round_id: roundId,

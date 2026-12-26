@@ -1,10 +1,10 @@
 import { defineConfig } from 'vitest/config'
 
-// Unit tests run in a plain Node environment — the suites under test are pure logic
-// (sync cursor math, monotonic clock) with no DOM, Supabase, or Dexie dependency.
+// Tests run in plain Node; Dexie suites import fake-indexeddb, and the few that mount a
+// screen opt into jsdom with a `@vitest-environment` comment.
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
   },
 })

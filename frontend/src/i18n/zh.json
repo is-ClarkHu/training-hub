@@ -7,10 +7,68 @@
     "Injuries": "伤病",
     "Cycle": "循环",
     "Assistant": "助手",
-    "Settings": "设置"
+    "Settings": "设置",
+    "more": "更多"
   },
   "app": {
     "signOut": "登出",
-    "syncNow": "立即同步"
+    "syncNow": "立即同步",
+    "language": "语言"
+  },
+  "plan": {
+    "title": "今日计划",
+    "sets": "{{done}}/{{total}} 组",
+    "addExercise": "+ 加动作",
+    "edit": "编辑",
+    "done": "完成",
+    "clear": "清空计划",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "remove": "移除",
+    "removeSet": "删除这组",
+    "addSet": "+ 加一组",
+    "tag": "计划",
+    "tick": "第 {{n}} 组完成",
+    "note": "+ 笔记",
+    "notePlaceholder": "本组笔记(如 力竭)",
+    "separate": "另外已记录 {{count}} 组",
+    "pick": "加入计划",
+    "logged": "已记录「{{name}}」第 {{n}} 组",
+    "unticked": "已取消「{{name}}」第 {{n}} 组",
+    "changed": "计划已更新",
+    "edited": "已修改这组",
+    "newRound": "上一轮已练完(或已跳过)，保存这条会开启新一轮 R{{n}}。继续?",
+    "failed": "保存失败，请重试。",
+    "history": "计划 {{planned}} 组 · 完成 {{done}}",
+    "changedElsewhere": "计划已在其他设备上改过，请核对数字后再试。"
+  },
+  "dash": {
+    "days": "本周训练",
+    "sets": "本周组数",
+    "hours": "本周运动",
+    "records": "新纪录",
+    "dayUnit": "天",
+    "hourUnit": "小时",
+    "avg": "4周平均 {{n}}",
+    "last30": "近 30 天",
+    "weekly": "每周组数",
+    "weeklyAvg": "8周平均 {{n}}",
+    "setCount": "{{n}} 组",
+    "parts": "各部位组数",
+    "partsSub": "近 4 周",
+    "partsPrev": "再前 4 周",
+    "activity": "每月训练天数",
+    "dayCount": "{{label}}: {{n}} 天({{volume}})",
+    "progress": "进步曲线",
+    "weight_reps": "估算 1RM",
+    "reps_only": "次数",
+    "duration": "时长",
+    "assisted": "辅助,越低越好",
+    "noData": "暂无数据",
+    "injuries": "{{count}} 处伤病",
+    "noSport": "这项运动还没有记录。"
+  },
+  "assistant": {
+    "perms": "AI 可读：{{n}} 项"
   }
 }
