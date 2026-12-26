@@ -46,24 +46,24 @@ export function SportCharts({
       )}
 
       <div className="sport-chart">
-        <span className="th-label">{lang === 'zh' ? '每周时长 / 次数' : 'Weekly hours / count'}</span>
+        <span className="th-label">{lang === 'zh' ? '每周时长（小时）' : 'Weekly hours'}</span>
         <div className="dash-cbox">
           <Bar
             data={{
               labels: weekly.labels,
               datasets: [
                 { label: lang === 'zh' ? '时长(h)' : 'hours', data: weekly.hours, backgroundColor: theme.series[0], borderRadius: 4, maxBarThickness: 18 },
-                { label: lang === 'zh' ? '次数' : 'sessions', data: weekly.count, backgroundColor: theme.series[1], borderRadius: 4, maxBarThickness: 18 },
               ],
             }}
             options={{
               plugins: {
-                legend: { position: 'bottom', labels: { boxWidth: 12, padding: 10 } },
+                legend: { display: false },
                 tooltip: {
                   callbacks: {
                     label: (ctx) => {
-                      const unit = ctx.datasetIndex === 0 ? (lang === 'zh' ? ' 小时' : ' h') : (lang === 'zh' ? ' 次' : ' sessions')
-                      return `${ctx.dataset.label}: ${ctx.parsed.y}${unit}`
+                      const h = Math.round((ctx.parsed.y ?? 0) * 10) / 10
+                      const n = weekly.count[ctx.dataIndex]
+                      return lang === 'zh' ? `${h} 小时 · ${n} 次` : `${h} h · ${n} ${n === 1 ? 'session' : 'sessions'}`
                     },
                   },
                 },

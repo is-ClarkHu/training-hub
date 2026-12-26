@@ -235,7 +235,6 @@
   .dash-round-grid { justify-content: center; }
   .dash-round-main { width: 100%; }
   .dash-round-history { flex-basis: 100%; }
-  .dash-round-hist-scroll { justify-content: center; }
   /* Keep the intimacy header from splitting its title and total awkwardly. */
   .dash-intimacy-head { flex-wrap: wrap; }
 }
@@ -269,6 +268,11 @@
 .dash-round-hist-scroll {
   display: flex; flex-wrap: wrap; gap: 10px;
   max-height: 240px; overflow-y: auto; padding-right: 4px;
+}
+/* Phones: one row, newest first, swipe for older rounds. */
+@media (max-width: 640px) {
+  .dash-round-hist-scroll { flex-wrap: nowrap; overflow: auto hidden; overscroll-behavior-x: contain; padding: 0 0 4px; }
+  .dash-round-hist-item { flex: none; }
 }
 .dash-round-hist-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .dash-round-dates { font: 10px/1.2 var(--sans); color: var(--text-dim); white-space: nowrap; }
