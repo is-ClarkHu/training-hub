@@ -4,6 +4,7 @@
 // disclosure under each answer. History loads from the local store (chat_messages,
 // synced); new turns go through the backend, which persists them server-side.
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   db,
   ensureDefaultChatroom,
@@ -50,6 +51,7 @@ const PERM_CATS: { key: ChatroomPermCategory; zh: string; en: string; level?: 's
 
 export function AssistantScreen() {
   const { lang } = useLanguage()
+  const { t } = useTranslation()
   const [rooms, setRooms] = useState<Chatroom[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
   // Open by default only on wide screens. On a phone the rooms list floats over
@@ -57,6 +59,7 @@ export function AssistantScreen() {
   const [sidebarOpen, setSidebarOpen] = useState(
     () => typeof window === 'undefined' || window.matchMedia('(min-width: 900px)').matches,
   )
+  const [permsOpen, setPermsOpen] = useState(false)
   const [rightPanel, setRightPanel] = useState<null | 'memory' | 'data'>(null)
   const [messages, setMessages] = useState<Msg[]>([])
   const [input, setInput] = useState('')
@@ -269,40 +272,47 @@ export function AssistantScreen() {
               ))}
             </select>
           )}
+        </div>
+
+        <div className="asst-perms">
+          {activeRoom && <button
+            type="button"
+            className="th-pill asst-perms-toggle"
+            aria-expanded={permsOpen}
+            onClick={() => setPermsOpen((o) => !o)}
+          >
+            {t('assistant.perms', { n: PERM_CATS.filter((c) => activeRoom.perms[c.key]).length })} {permsOpen ? '▴' : '▾'}
+          </button>}
           <span className="asst-right-tabs">
             <button
-              className={`asst-mem-toggle ${rightPanel === 'memory' ? 'is-on' : ''}`}
+              className={`th-pill ${rightPanel === 'memory' ? 'on' : ''}`}
               type="button"
               onClick={() => setRightPanel((p) => (p === 'memory' ? null : 'memory'))}
             >
               {lang === 'zh' ? '记忆' : 'Memory'}
             </button>
             <button
-              className={`asst-mem-toggle ${rightPanel === 'data' ? 'is-on' : ''}`}
+              className={`th-pill ${rightPanel === 'data' ? 'on' : ''}`}
               type="button"
               onClick={() => setRightPanel((p) => (p === 'data' ? null : 'data'))}
             >
               {lang === 'zh' ? '资料' : 'Data'}
             </button>
           </span>
+          {activeRoom && permsOpen && <span className="asst-perms-break" />}
+          {activeRoom && permsOpen && PERM_CATS.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              className={`th-pill asst-perm ${activeRoom.perms[c.key] ? 'on' : ''} ${c.level ? `lvl-${c.level}` : ''}`}
+              aria-pressed={!!activeRoom.perms[c.key]}
+              onClick={() => onTogglePerm(c.key)}
+            >
+              {activeRoom.perms[c.key] ? '✓ ' : ''}
+              {lang === 'zh' ? c.zh : c.en}
+            </button>
+          ))}
         </div>
-
-        {activeRoom && (
-          <div className="asst-perms">
-            <span className="asst-perms-label">{lang === 'zh' ? 'AI 可读:' : 'AI can read:'}</span>
-            {PERM_CATS.map((c) => (
-              <button
-                key={c.key}
-                type="button"
-                className={`asst-perm ${activeRoom.perms[c.key] ? 'is-on' : ''} ${c.level ? `lvl-${c.level}` : ''}`}
-                onClick={() => onTogglePerm(c.key)}
-              >
-                {activeRoom.perms[c.key] ? '✓ ' : ''}
-                {lang === 'zh' ? c.zh : c.en}
-              </button>
-            ))}
-          </div>
-        )}
 
         <div className="asst-log">
           {messages.length === 0 && (

@@ -3,7 +3,7 @@
 .asst-layout {
   display: flex;
   gap: 12px;
-  height: calc(100svh - 160px);
+  height: 100%;
 }
 
 /* Left pane: chatroom list */
@@ -79,17 +79,6 @@
   cursor: pointer;
 }
 .asst-right-tabs { margin-left: auto; display: flex; gap: 6px; }
-.asst-mem-toggle {
-  background: none;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--text-dim);
-  cursor: pointer;
-  font-size: 13px;
-  padding: 6px 12px;
-}
-.asst-mem-toggle.is-on { background: var(--teal); border-color: var(--teal); color: #04181a; }
-
 /* Right pane: room memory */
 .asst-memory {
   width: 280px;
@@ -259,24 +248,16 @@
 .asst-data-editrow textarea.th-input { flex-basis: 100%; }
 .asst-edit-actions { display: flex; gap: 6px; flex-basis: 100%; }
 .asst-edit-actions button { flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 4px; cursor: pointer; font-size: 12px; }
-.asst-edit-actions button:first-child { background: var(--accent, #4fd1e0); color: #04222a; border-color: transparent; }
+.asst-edit-actions button:first-child { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 
 /* Per-room data-permission bar */
-.asst-perms { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 2px; }
-.asst-perms-label { font-size: 12px; color: var(--text-dim); }
-.asst-perm {
-  background: none;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--text-dim);
-  cursor: pointer;
-  font-size: 12px;
-  padding: 4px 10px;
-}
-.asst-perm.is-on { background: var(--teal); border-color: var(--teal); color: #04181a; }
-.asst-perm.lvl-sensitive:not(.is-on) { border-style: dashed; }
-.asst-perm.lvl-high { border-style: dashed; border-color: #c65; color: #d87; }
-.asst-perm.lvl-high.is-on { background: #c65; border-color: #c65; color: #1a0604; }
+.asst-perms { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.asst-perms-break { flex-basis: 100%; }
+.asst-perms-toggle { color: var(--text); }
+/* Medical is highly sensitive: marked before AND after it's switched on. */
+.asst-perm.lvl-sensitive:not(.on) { border-style: dashed; }
+.asst-perm.lvl-high { border: 1px dashed var(--orange); }
+.asst-perm.lvl-high.on { background: var(--orange); color: #1a0604; }
 .asst-log {
   flex: 1;
   overflow-y: auto;
@@ -304,7 +285,7 @@
   width: 26px; height: 26px;
   display: grid; place-items: center;
   border-radius: 50%;
-  font: 700 12px/1 var(--mono);
+  font: 700 12px/1 var(--sans);
   color: #fff;
   user-select: none;
   flex: none;
@@ -327,7 +308,7 @@
   background: var(--teal);
   border: none;
   border-radius: 6px;
-  color: #04181a;
+  color: var(--on-accent);
   cursor: pointer;
   font-size: 12px;
   padding: 3px 10px;
@@ -341,24 +322,24 @@
   border-radius: 12px;
   white-space: pre-wrap;
 }
-.asst-msg.user .asst-bubble { background: var(--teal); color: #04181a; border-bottom-right-radius: 3px; }
+.asst-msg.user .asst-bubble { background: var(--teal); color: var(--on-accent); border-bottom-right-radius: 3px; }
 .asst-msg.assistant .asst-bubble { background: var(--bg-panel); border: 1px solid var(--border); color: var(--text); border-bottom-left-radius: 3px; }
 .asst-typing { color: var(--text-dim); letter-spacing: 2px; }
 
 .asst-disclaimer { font-size: 10px; color: var(--text-dim); text-align: center; margin: 6px 0 0; opacity: 0.75; }
 /* Cold-start notice, shown beside the typing dots only once a reply is slow. */
-.asst-waking { margin-left: 8px; font: 11px/1.4 var(--mono); color: var(--text-dim); }
+.asst-waking { margin-left: 8px; font: 11px/1.4 var(--sans); color: var(--text-dim); }
 /* Shown in place of the composer when no relay is configured for this origin. */
 .asst-offline {
   margin: 0;
   padding: 12px 14px;
-  font: 12px/1.5 var(--mono);
+  font: 12px/1.5 var(--sans);
   color: var(--text-dim);
   background: var(--bg-panel);
   border: 1px dashed var(--border);
   border-radius: 10px;
 }
-.asst-data-hint { margin: 4px 0 0; font: 11px/1.4 var(--mono); color: var(--text-dim); }
+.asst-data-hint { margin: 4px 0 0; font: 11px/1.4 var(--sans); color: var(--text-dim); }
 .asst-form { display: flex; gap: 8px; }
 .asst-form .th-input { flex: 1; }
 .asst-send { width: auto; padding: 10px 18px; }
@@ -369,7 +350,6 @@
    full width and the panels slide over it with a dismiss scrim. */
 .asst-overlay-backdrop { display: none; }
 @media (max-width: 899px) {
-  .asst-layout { height: calc(100svh - 132px); }
   .asst-overlay-backdrop {
     display: block;
     position: fixed; inset: 0;

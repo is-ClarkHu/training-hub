@@ -16,45 +16,20 @@
 }
 
 .app-logo {
-  font: 600 16px/1 var(--mono);
+  font: 600 16px/1 var(--sans);
   letter-spacing: 0.02em;
   color: var(--text-bright);
   white-space: nowrap;
 }
 
-.app-user {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-left: auto;
-}
-.app-logout { width: auto; padding: 7px 12px; }
-.app-lang { width: auto; padding: 7px 10px; font-size: 12px; }
-/* Chinese labels are shorter in characters but wider per glyph, and flex shrinks
-   children by default — "仪表盘" / "登出" / "EN / 中" were each breaking mid-word on a
-   phone. Nothing in this bar may wrap or shrink; the logo gives way instead. */
-.app-logout, .app-lang, .app-current { white-space: nowrap; flex: 0 0 auto; }
+.app-current { white-space: nowrap; flex: 0 0 auto; }
 
 .app-current {
-  font: 600 13px/1 var(--mono);
+  font: 600 13px/1 var(--sans);
   letter-spacing: 0.04em;
-  color: var(--amber);
+  color: var(--text-bright);
+  white-space: nowrap;
 }
-
-.app-burger {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  width: 34px;
-  height: 34px;
-  padding: 8px;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  cursor: pointer;
-}
-.app-burger span { display: block; height: 2px; background: var(--text); border-radius: 2px; }
 
 .app-body { flex: 1; display: flex; min-height: 0; }
 
@@ -68,36 +43,12 @@
 .app-main > * { max-width: 720px; margin-inline: auto; }
 .app-loading {
   padding: 18px;
-  font: 12px/1 var(--mono);
+  font: 12px/1 var(--sans);
   color: var(--text-dim);
 }
 
-/* ── drawer (mobile: slide-in overlay) ──────────────────────── */
-.app-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(4, 10, 14, 0.6);
-  z-index: 40;
-}
-.app-drawer {
-  position: fixed;
-  top: 0;
-  left: 0;
-  height: 100svh;
-  width: 260px;
-  max-width: 82vw;
-  z-index: 45;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px 12px;
-  background: var(--bg-panel);
-  border-right: 1px solid var(--border);
-  transform: translateX(-100%);
-  transition: transform 0.22s ease;
-  overflow-y: auto;
-}
-.app-drawer.open { transform: translateX(0); }
+/* ── sidebar (wide screens only) ────────────────────────────── */
+.app-drawer { display: none; }
 
 .app-drawer nav { display: flex; flex-direction: column; gap: 4px; }
 .app-drawer-head {
@@ -108,14 +59,14 @@
   border-bottom: 1px solid var(--border);
   margin-bottom: 8px;
 }
-.app-drawer-email { font: 12px/1.3 var(--mono); color: var(--text-dim); word-break: break-all; }
+.app-drawer-email { font: 12px/1.3 var(--sans); color: var(--text-dim); word-break: break-all; }
 
 .app-drawer-item {
   display: block;
   width: 100%;
   text-align: left;
   padding: 11px 12px;
-  font: 600 14px/1 var(--mono);
+  font: 600 14px/1 var(--sans);
   letter-spacing: 0.04em;
   color: var(--text);
   background: transparent;
@@ -123,30 +74,59 @@
   border-radius: 7px;
   cursor: pointer;
 }
-.app-drawer-item:hover:not(.is-active):not(:disabled) { background: var(--bg-input); color: var(--text-bright); }
+.app-drawer-item:hover:not(.is-active) { background: var(--bg-input); color: var(--text-bright); }
 .app-drawer-item.is-active { color: var(--on-accent); background: var(--accent); }
-.app-drawer-item:disabled { opacity: 0.4; cursor: not-allowed; }
 
-/* ── wide screens: persistent sidebar, no hamburger/overlay ── */
-/* (placed AFTER the base rules so it wins) */
-/* Narrow phones: the wordmark is the one decorative item here, so it yields before
-   anything you can tap. The current-tab chip keeps you oriented in its place. */
-@media (max-width: 430px) {
-  .app-bar { gap: 10px; padding: 12px 14px; }
-  .app-logo { display: none; }
+/* ── bottom bar + "More" sheet (phones) ─────────────────────── */
+.app-nav {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--bg-panel);
+  border-top: 1px solid var(--border);
+  position: relative;
+  z-index: 42;
+}
+.app-nav button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-width: 0; min-height: 54px; padding: 6px 2px;
+  font: 500 11px/1.2 var(--sans);
+  color: var(--text-dim);
+  background: none; border: none;
+}
+.app-nav button.is-active { color: var(--accent); }
+.app-more-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(4, 10, 14, 0.6); }
+.app-more {
+  position: fixed; right: 8px; bottom: calc(62px + env(safe-area-inset-bottom)); z-index: 41;
+  width: 200px; padding: 6px;
+  display: flex; flex-direction: column; gap: 2px;
+  background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: var(--shadow);
 }
 
+/* The bar already names the tab on a phone, so the wordmark steps aside. */
+@media (max-width: 430px) {
+  .app-bar { padding: 12px 14px; }
+  .app-logo { display: none; }
+  .app-main { padding: 16px 14px 32px; }
+}
+
+/* ── wide screens: sidebar instead of the bottom bar ────────── */
+/* (placed AFTER the base rules so it wins) */
 @media (min-width: 900px) {
-  .app-burger,
-  .app-current,
-  .app-drawer-backdrop { display: none; }
+  .app-nav,
+  .app-more,
+  .app-more-backdrop,
+  .app-current { display: none; }
   .app-drawer {
-    position: static;
-    transform: none;
-    height: auto;
-    width: auto;
-    max-width: none;
     flex: 0 0 240px;
-    z-index: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 16px 12px;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
   }
 }

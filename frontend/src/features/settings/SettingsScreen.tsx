@@ -3,6 +3,7 @@
 // when off, minimal data (date + count), and an explicit "delete all" action.
 // (Excluded from Phase-2 AI context by default — enforced when the assistant ships.)
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   ensureDefaultSport,
   getSports,
@@ -39,7 +40,8 @@ import {
 import './settings.css'
 
 export function SettingsScreen() {
-  const { lang } = useLanguage()
+  const { lang, setLang } = useLanguage()
+  const { t: tr } = useTranslation()
   const { pref: themePref, setPref: setThemePref } = useTheme()
   const THEMES: { key: ThemePref; zh: string; en: string }[] = [
     { key: 'light', zh: '浅色', en: 'Light' },
@@ -196,7 +198,7 @@ export function SettingsScreen() {
         <span className="th-label">{lang === 'zh' ? '账户' : 'Account'}</span>
         <div className="set-row">
           <div className="set-desc">{session?.user.email}</div>
-          <button className="th-btn-ghost set-log" type="button" onClick={() => void signOut()}>{lang === 'zh' ? '登出' : 'Sign out'}</button>
+          <button className="th-btn-ghost set-log" type="button" onClick={() => void signOut()}>{tr('app.signOut')}</button>
         </div>
       </section>
 
@@ -212,6 +214,16 @@ export function SettingsScreen() {
             ))}
           </div>
         </div>
+        <div className="set-row">
+          <div className="set-desc">{tr('app.language')}</div>
+          <div className="set-theme">
+            {(['zh', 'en'] as const).map((l) => (
+              <button key={l} type="button" className={`th-pill ${lang === l ? 'on' : ''}`} aria-pressed={lang === l} onClick={() => setLang(l)}>
+                {l === 'zh' ? '中文' : 'English'}
+              </button>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section className="set-section">
@@ -222,8 +234,8 @@ export function SettingsScreen() {
             <div key={s.id} className="set-row set-activity">
               <div className="set-name">{sportName(s, lang)}</div>
               <div className="set-act-buttons">
-                <button className="hist-link" type="button" onClick={() => setSportDialog({ open: true, sport: s })}>edit</button>
-                {sports.length > 1 && <button className="hist-link danger" type="button" onClick={() => delSport(s)}>delete</button>}
+                <button className="hist-link" type="button" onClick={() => setSportDialog({ open: true, sport: s })}>{lang === 'zh' ? '编辑' : 'edit'}</button>
+                {sports.length > 1 && <button className="hist-link danger" type="button" onClick={() => delSport(s)}>{lang === 'zh' ? '删除' : 'delete'}</button>}
               </div>
             </div>
           ))}
