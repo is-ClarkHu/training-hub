@@ -1,19 +1,7 @@
 // Dashboard (SPEC §8) — replicates the legacy workout_dashboard.html coverage:
-// KPI strip, intensity heatmap (signature), per-body-part progression, weekly
-// volume, bodyweight trend, distributions, and per-sport charts. Fully bilingual.
+// this week's numbers, recovery, round rings, intensity heatmap (signature), training
+// analysis and per-sport charts. Fully bilingual.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  Chart,
-  ArcElement,
-  BarElement,
-  PointElement,
-  LineElement,
-  CategoryScale,
-  LinearScale,
-  Tooltip,
-  Legend,
-} from 'chart.js'
-import { Doughnut, Bar, Line } from 'react-chartjs-2'
 import { getActiveCycle, getCycleRounds, getEntryCycleAssignments, getEntries, getExercises, getSetsByEntryIds, getSportSessions, getInjuries, getSports, getTrackerEntries, reconcileCycleRounds } from '../../db'
 import { useLanguage } from '../../i18n'
 import {
@@ -25,7 +13,7 @@ import {
   type SportSession,
   type WorkoutEntry,
 } from '../../supabase/types'
-import { getCategories, categoryLabel } from '../../categories'
+import { categoryLabel } from '../../categories'
 import { roundMetrics, roundRegionActivity } from '../cycle/rounds'
 import { BodyModel, type RegionView } from '../cycle/BodyModel'
 import { RoundRings, type RingChain } from './RoundRings'
@@ -33,7 +21,7 @@ import type { CycleRound, EntryCycleAssignment, TrainingCycle } from '../../supa
 import { ActiveInjuryBanner, bodyAreaLabel } from '../injuries'
 import { INJURY_STATUS_LABELS, daysBetween, daysSince } from '../injuries/util'
 import { SportCharts, sportName } from '../sports'
-import { ACTIVITY_LABEL, exerciseKind, exerciseName, sortExercises } from '../log/util'
+import { exerciseName } from '../log/util'
 import {
   INTIMACY_CATEGORIES,
   INTIMACY_COLORS,
@@ -42,31 +30,19 @@ import {
   intimacyVisible,
 } from '../intimacy'
 import {
-  activityByMonth,
-  bodyPartCounts,
-  bodyweightVolume,
   intensityCalendar,
+  muscleRecovery,
+  recentRecords,
+  weekSummary,
   yearGrid,
   yearsOf,
-  muscleRecovery,
-  totalBodyweightReps,
-  weeklyEntryVolume,
-  type ActivityKey,
   type CalendarMonth,
   type DayCell,
 } from './stats'
+import { SummaryTiles } from './SummaryTiles'
+import { TrainingAnalysis } from './TrainingAnalysis'
 import './dashboard.css'
 
-Chart.register(ArcElement, BarElement, PointElement, LineElement, CategoryScale, LinearScale, Tooltip, Legend)
-Chart.defaults.color = '#8b93a3'
-Chart.defaults.font.family = "'JetBrains Mono', ui-monospace, monospace"
-Chart.defaults.font.size = 11
-Chart.defaults.maintainAspectRatio = false
-const GRID = 'rgba(120, 130, 150, 0.15)'
-const TINTS = ['#8ab4f8', '#4fd1e0', '#7dd3a0', '#a78bfa', '#ff8a5c', '#f5b544', '#f472b6']
-// Sequential blue ramp for "by month" stacks — light = oldest, dark = most recent, so
-// the segments read as time (not a rainbow). Sliced to the number of months shown.
-const MONTH_RAMP = ['#dbe7fb', '#b3ccf6', '#8ab0f1', '#6295ec', '#3b78dd', '#265fbf']
 // Calendar squares carry tag text, so intensity can't own the whole background:
 // the fill is a neutral ramp (readable under text, and theme-agnostic via --text)
 // and the saturated single-hue ramp goes on the dot beside the date. Two channels
@@ -129,13 +105,8 @@ export function DashboardScreen() {
   const [injuries, setInjuries] = useState<Injury[]>([])
   const [intimacyRows, setIntimacyRows] = useState<OptionalTracker[]>([])
   const [showIntimacy, setShowIntimacy] = useState(false)
-  const [progCategory, setProgCategory] = useState('')
-  const [progShowGym, setProgShowGym] = useState(true)
-  const [progShowBodyweight, setProgShowBodyweight] = useState(true)
   const [calStrength, setCalStrength] = useState(true)
   const [calSport, setCalSport] = useState(true)
-  const [actShowCount, setActShowCount] = useState(true)
-  const [actShowVolume, setActShowVolume] = useState(true)
   const [sportId, setSportId] = useState('')
   const [activeCycle, setActiveCycle] = useState<TrainingCycle | null>(null)
   const [cycleRounds, setCycleRounds] = useState<CycleRound[]>([])
@@ -169,8 +140,6 @@ export function DashboardScreen() {
       setAssignments(cyc ? await getEntryCycleAssignments() : [])
     })()
   }, [])
-
-  const allSets = useMemo(() => Object.values(setMap).flat(), [setMap])
 
   const setCount = useMemo(() => (id: string) => (setMap[id] ?? []).filter((s) => s.set_type !== 'warmup').length, [setMap])
 
@@ -258,46 +227,6 @@ export function DashboardScreen() {
       }),
     [sports, sessions, lang],
   )
-  const bpCounts = useMemo(() => bodyPartCounts(entries, exById), [entries, exById])
-  // Body-part distribution with biceps/triceps FOLDED into 手臂/Arms (they're subsets of
-  // it, so a separate slice each just double-reads the same arm work).
-  const bpDist = useMemo(() => {
-    const cats = getCategories()
-    const idxOf = (k: string) => cats.findIndex((c) => c.key === k)
-    const extra = [idxOf('biceps'), idxOf('triceps')].reduce((s, i) => s + (i >= 0 ? bpCounts[i] : 0), 0)
-    const labels: string[] = []
-    const data: number[] = []
-    cats.forEach((c, i) => {
-      if (c.key === 'biceps' || c.key === 'triceps') return
-      labels.push(categoryLabel(c.key, lang))
-      data.push(c.key === 'arms' ? bpCounts[i] + extra : bpCounts[i])
-    })
-    return { labels, data }
-  }, [bpCounts, lang])
-  // Per-activity monthly count + volume for the activity bar chart.
-  const activityMonthly = useMemo(
-    () => activityByMonth(entries, sessions, exById, setCount, 6),
-    [entries, sessions, exById, setCount],
-  )
-  // Horizontal chart: 3 activities on the y-axis, each with a "count" bar and a
-  // "volume" bar (separate stack ids → side by side), every bar stacked by month via
-  // the blue ramp. Replaces the old kind pie — same categories, far more detail.
-  const activityBars = useMemo(() => {
-    const { months, count, volume } = activityMonthly
-    const n = months.length
-    const shadeAt = (i: number) => MONTH_RAMP[Math.max(0, MONTH_RAMP.length - n) + i] ?? MONTH_RAMP[MONTH_RAMP.length - 1]
-    const mLabel = (m: string) => (lang === 'zh' ? `${Number(m.slice(5, 7))}月` : `${Number(m.slice(5, 7))}/`)
-    const keys: ActivityKey[] = ['gym', 'bodyweight', 'sport']
-    // `_mi` (month index) + `stack` let the tooltip pull the whole month's cross-section.
-    const countSets = actShowCount
-      ? months.map((m, i) => ({ label: mLabel(m), stack: 'count', _mi: i, data: keys.map((k) => count[k][i]), backgroundColor: shadeAt(i), borderWidth: 0 }))
-      : []
-    const volSets = actShowVolume
-      ? months.map((m, i) => ({ label: mLabel(m), stack: 'volume', _mi: i, data: keys.map((k) => volume[k][i]), backgroundColor: shadeAt(i), borderWidth: 0 }))
-      : []
-    return { labels: keys.map((k) => ACTIVITY_LABEL[k][lang]), datasets: [...countSets, ...volSets], monthCount: n, months, count, volume, keys }
-  }, [activityMonthly, lang, actShowCount, actShowVolume])
-  const weekly = useMemo(() => weeklyEntryVolume(entries), [entries])
   const calendar = useMemo(
     () => intensityCalendar({
       entries, exById, setCountOf: setCount, sessions,
@@ -345,7 +274,6 @@ export function DashboardScreen() {
   // de-loaded lift, which meant one injury painted a red streak across weeks of the
   // calendar — the recovery, not the event. The day it happened is the event.
   const injuryDates = useMemo(() => new Set(injuries.map((i) => i.started_on)), [injuries])
-  const bwVol = useMemo(() => bodyweightVolume(entries, setMap, exById), [entries, setMap, exById])
 
   // injury / rehab overview (§6A dashboard)
   const injuryStats = useMemo(() => {
@@ -379,117 +307,11 @@ export function DashboardScreen() {
     return { active, recoveredCount: recovered.length, avgRecovery }
   }, [injuries, entries, exById, lang])
 
-  const kpis = useMemo(() => {
-    const gymDays = new Set(entries.map((e) => e.date)).size
-    // Training days = real training only (lifts + sport sessions). Intimacy is not
-    // training and no longer inflates this count — it has its own KPI + heatmap dot.
-    const trainingDays = new Set([
-      ...entries.map((e) => e.date),
-      ...sessions.map((s) => s.date),
-    ]).size
-    const sportHours = sessions.reduce((sum, s) => sum + s.hours, 0)
-    const active = injuries.filter((i) => i.status !== 'recovered').length
-    const pushReps = totalBodyweightReps(allSets, entries, exById)
-    const lvls = calendar.flatMap((m) => m.days).map((d) => d.level).filter((l): l is number => l != null && l > 0)
-    const avg = lvls.length ? (lvls.reduce((a, b) => a + b, 0) / lvls.length) : 0
-    const intimacyCount = showIntimacy ? intimacyRows.reduce((sum, r) => sum + r.count, 0) : 0
-    return { trainingDays, gymDays, sportHours, sportSessions: sessions.length, active, pushReps, avg, intimacyCount }
-  }, [entries, sessions, injuries, allSets, exById, calendar, intimacyRows, showIntimacy])
-
-  const categories = useMemo(() => getCategories(), [])
-  const progCategories = useMemo(() => {
-    const used = new Set<string>()
-    for (const e of entries) {
-      const ex = exById[e.exercise_id]
-      if (!ex || ex.is_rehab) continue
-      for (const bp of ex.body_parts) used.add(bp)
-    }
-    return categories.filter((c) => used.has(c.key))
-  }, [categories, entries, exById])
-  const selectedProgCategory = progCategory || progCategories[0]?.key || ''
-  const progression = useMemo(() => {
-    if (!selectedProgCategory) return null
-    const categoryExercises = sortExercises(
-      Object.values(exById).filter((ex) => !ex.is_rehab && ex.body_parts.includes(selectedProgCategory)),
-      lang,
-      categories.map((c) => c.key),
-    )
-    const entryByEx = new Map<string, WorkoutEntry[]>()
-    for (const e of entries) {
-      const ex = exById[e.exercise_id]
-      if (!ex || !ex.body_parts.includes(selectedProgCategory)) continue
-      const metric = progressionMetric(ex, setMap[e.id] ?? [])
-      if (!metric) continue
-      entryByEx.set(ex.id, [...(entryByEx.get(ex.id) ?? []), e])
-    }
-    const dates = [...new Set([...entryByEx.values()].flat().map((e) => e.date))].sort()
-    if (dates.length === 0) return null
-    const datasets: Array<{
-      label: string
-      data: Array<number | null>
-      borderColor: string
-      backgroundColor: string
-      yAxisID: 'y' | 'y1'
-      tension: number
-      spanGaps: boolean
-      borderDash?: number[]
-      pointRadius: number
-      _notes: string[]
-    }> = []
-    let colorIdx = 0
-    for (const ex of categoryExercises) {
-      // Gym / bodyweight visibility toggles.
-      const gym = exerciseKind(ex) === 'gym'
-      if ((gym && !progShowGym) || (!gym && !progShowBodyweight)) continue
-      const exEntries = entries.filter((e) => e.exercise_id === ex.id).sort((a, b) => (a.date < b.date ? -1 : 1))
-      const byDate = new Map<string, { primary: number | null; secondary: number | null; note: string }>()
-      for (const e of exEntries) {
-        const metric = progressionMetric(ex, setMap[e.id] ?? [])
-        if (metric) byDate.set(e.date, { ...metric, note: e.note_raw })
-      }
-      if (byDate.size === 0) continue
-      const color = TINTS[colorIdx++ % TINTS.length]
-      const name = exerciseName(ex, lang)
-      if (ex.measure_type === 'weight_reps') {
-        datasets.push({
-          label: name,
-          data: dates.map((d) => byDate.get(d)?.primary ?? null),
-          borderColor: color,
-          backgroundColor: color,
-          yAxisID: 'y',
-          tension: 0.3,
-          spanGaps: true,
-          pointRadius: 4,
-          _notes: dates.map((d) => byDate.get(d)?.note ?? ''),
-        })
-        datasets.push({
-          label: `${name} ${lang === 'zh' ? '次数' : 'reps'}`,
-          data: dates.map((d) => byDate.get(d)?.secondary ?? null),
-          borderColor: color,
-          backgroundColor: color,
-          yAxisID: 'y1',
-          tension: 0.3,
-          spanGaps: true,
-          borderDash: [3, 4],
-          pointRadius: 2,
-          _notes: dates.map((d) => byDate.get(d)?.note ?? ''),
-        })
-      } else {
-        datasets.push({
-          label: name,
-          data: dates.map((d) => byDate.get(d)?.secondary ?? null),
-          borderColor: color,
-          backgroundColor: color,
-          yAxisID: 'y1',
-          tension: 0.3,
-          spanGaps: true,
-          pointRadius: 4,
-          _notes: dates.map((d) => byDate.get(d)?.note ?? ''),
-        })
-      }
-    }
-    return datasets.length ? { labels: dates.map((d) => d.slice(5)), dates, datasets, exerciseCount: datasets.length } : null
-  }, [selectedProgCategory, exById, entries, setMap, lang, categories, progShowGym, progShowBodyweight])
+  const week = useMemo(() => weekSummary({ entries, sessions, setCountOf: setCount }), [entries, sessions, setCount])
+  const records = useMemo(
+    () => recentRecords(entries, setMap, exById).map((id) => exerciseName(exById[id], lang)),
+    [entries, setMap, exById, lang],
+  )
 
   const selectedSport = sports.find((s) => s.id === sportId) ?? null
   const sportSessionsFor = sessions.filter((s) => s.sport_id === sportId)
@@ -506,35 +328,34 @@ export function DashboardScreen() {
     return { total, recent, days, byCat }
   }, [intimacyRows])
 
-  const KPI = [
-    { label: lang === 'zh' ? '训练天数' : 'Training days', value: kpis.trainingDays, c: '' },
-    { label: lang === 'zh' ? '健身房次数' : 'Gym days', value: kpis.gymDays, c: 'c' },
-    { label: lang === 'zh' ? '自重累计' : 'Bodyweight reps', value: kpis.pushReps, c: 'o' },
-    { label: lang === 'zh' ? '运动次数' : 'Sport sessions', value: kpis.sportSessions, c: 'v' },
-    { label: lang === 'zh' ? '运动小时' : 'Sport hrs', value: Math.round(kpis.sportHours * 10) / 10, c: 'v' },
-    ...(showIntimacy ? [{ label: lang === 'zh' ? '亲密记录' : 'Wellness logs', value: kpis.intimacyCount, c: 'p' }] : []),
-    { label: lang === 'zh' ? '平均强度' : 'Avg intensity', value: kpis.avg ? kpis.avg.toFixed(1) : '–', c: '' },
-    { label: lang === 'zh' ? '活动伤病' : 'Injuries', value: kpis.active, c: 'r' },
-  ]
-
   return (
     <div className="dash-screen">
-      <ActiveInjuryBanner injuries={injuries} lang={lang} showClear />
+      <ActiveInjuryBanner injuries={injuries} lang={lang} compact />
+      <SummaryTiles week={week} records={records} />
 
-      <div className="dash-kpis">
-        {KPI.map((k) => (
-          <div key={k.label} className={`dash-kpi ${k.c}`}>
-            <span className="dash-kpi-v">{k.value}</span>
-            <span className="dash-kpi-l">{k.label}</span>
-          </div>
-        ))}
-      </div>
+      <section className="dash-recovery">
+        <div className="th-sectitle">{lang === 'zh' ? '肌群恢复' : 'Muscle recovery'}</div>
+        <div className="dash-rec-grid">
+          {recovery.map((r) => (
+            <div key={r.bodyPart} className={`dash-rec ${r.daysAgo != null && r.daysAgo >= 7 ? 'overdue' : ''}`}>
+              <span>{categoryLabel(r.bodyPart, lang)}</span>
+              <strong>{r.daysAgo ?? '—'}{r.daysAgo != null && <small>{lang === 'zh' ? '天' : 'd'}</small>}</strong>
+            </div>
+          ))}
+          {sportRecovery.map((s) => (
+            <div key={s.id} className={`dash-rec sport ${s.daysAgo != null && s.daysAgo >= 7 ? 'overdue' : ''}`}>
+              <span>🏃 {s.name}</span>
+              <strong>{s.daysAgo ?? '—'}{s.daysAgo != null && <small>{lang === 'zh' ? '天' : 'd'}</small>}</strong>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {roundData && (
         <section className="dash-round">
           <div className="th-sectitle">
             {lang === 'zh' ? '本轮进度' : 'Round progress'}
-            <small className="dash-sub">{activeCycle?.name} · {lang === 'zh' ? '完成 / 容量 / 天数' : 'Done / Volume / Days'}</small>
+            <small className="dash-sub">{activeCycle?.name}</small>
           </div>
           <div className="dash-round-grid">
             <div className="dash-round-main">
@@ -613,24 +434,6 @@ export function DashboardScreen() {
         />
       </section>
 
-      <section className="dash-recovery">
-        <div className="th-sectitle">{lang === 'zh' ? '肌群恢复' : 'Muscle recovery'}</div>
-        <div className="dash-rec-grid">
-          {recovery.map((r) => (
-            <div key={r.bodyPart} className={`dash-rec ${r.daysAgo != null && r.daysAgo >= 7 ? 'overdue' : ''}`}>
-              <span>{categoryLabel(r.bodyPart, lang)}</span>
-              <strong>{r.daysAgo == null ? '—' : `${r.daysAgo}d`}</strong>
-            </div>
-          ))}
-          {sportRecovery.map((s) => (
-            <div key={s.id} className={`dash-rec sport ${s.daysAgo != null && s.daysAgo >= 7 ? 'overdue' : ''}`}>
-              <span>🏃 {s.name}</span>
-              <strong>{s.daysAgo == null ? '—' : `${s.daysAgo}d`}</strong>
-            </div>
-          ))}
-        </div>
-      </section>
-
       {(injuryStats.active.length > 0 || injuryStats.recoveredCount > 0) && (
         <section className="dash-injury">
           <div className="th-sectitle">
@@ -665,141 +468,7 @@ export function DashboardScreen() {
         </section>
       )}
 
-      <section className="dash-analysis">
-        <div className="th-sectitle">{lang === 'zh' ? '训练分析' : 'Training analysis'}</div>
-        <div className="dash-charts">
-        <div className="dash-chart">
-          <span className="th-label">{lang === 'zh' ? '部位分布' : 'Body-part distribution'}</span>
-          <div className="dash-cbox">
-            <Doughnut data={{ labels: bpDist.labels, datasets: [{ data: bpDist.data, backgroundColor: TINTS, borderColor: 'transparent', borderWidth: 2 }] }}
-              options={{ plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 8 } }, tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.parsed}${lang === 'zh' ? ' 次' : ' entries'}` } } } }} />
-          </div>
-        </div>
-        <div className="dash-chart">
-          <span className="th-label">{lang === 'zh' ? '每周训练量' : 'Weekly volume'}</span>
-          <div className="dash-cbox">
-            <Bar data={{ labels: weekly.labels, datasets: [{ data: weekly.data, backgroundColor: '#7dd3a0', borderRadius: 4 }] }}
-              options={{ plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => `${ctx.parsed.y}${lang === 'zh' ? ' 次训练' : ' sessions'}` } } }, scales: { x: { grid: { color: GRID }, ticks: { maxRotation: 0 } }, y: { grid: { color: GRID }, beginAtZero: true, ticks: { precision: 0 } } } }} />
-          </div>
-        </div>
-        <div className="dash-chart">
-          <span className="th-label">{lang === 'zh' ? '自重容量趋势' : 'Bodyweight volume trend'}</span>
-          <div className="dash-cbox">
-            {bwVol.labels.length ? (
-              <Line data={{ labels: bwVol.labels, datasets: [{ data: bwVol.data, borderColor: '#4fd1e0', backgroundColor: 'rgba(79,209,224,0.12)', fill: true, tension: 0.3 }] }}
-                options={{ plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => `${ctx.parsed.y}${lang === 'zh' ? ' 次(总计)' : ' reps'}` } } }, scales: { x: { grid: { color: GRID } }, y: { grid: { color: GRID }, beginAtZero: true } } }} />
-            ) : <p className="dash-empty">{lang === 'zh' ? '暂无自重数据' : 'no bodyweight data'}</p>}
-          </div>
-        </div>
-        <div className="dash-chart">
-          <span className="th-label">{lang === 'zh' ? '训练类型(次数/组量·按月)' : 'Activity kind (count/volume · by month)'}</span>
-          <div className="dash-prog-controls">
-            <label className="dash-prog-toggle">
-              <input type="checkbox" checked={actShowCount} onChange={(e) => setActShowCount(e.target.checked)} />
-              {lang === 'zh' ? '次数' : 'Count'}
-            </label>
-            <label className="dash-prog-toggle">
-              <input type="checkbox" checked={actShowVolume} onChange={(e) => setActShowVolume(e.target.checked)} />
-              {lang === 'zh' ? '组量/时长' : 'Volume'}
-            </label>
-          </div>
-          <div className="dash-cbox">
-            <Bar
-              data={{ labels: activityBars.labels, datasets: activityBars.datasets }}
-              options={{
-                indexAxis: 'y',
-                interaction: { mode: 'dataset', intersect: true },
-                plugins: {
-                  legend: {
-                    position: 'bottom',
-                    // Datasets share a label per month (count + volume) — show each once.
-                    labels: { boxWidth: 12, padding: 8, filter: (item, data) => data.datasets.findIndex((d) => d.label === item.text) === item.datasetIndex },
-                  },
-                  tooltip: {
-                    // Dedupe to one item per hovered month-stack; the cross-section is built below.
-                    filter: (item) => item.dataIndex === 0,
-                    displayColors: false,
-                    callbacks: {
-                      title: (items) => (lang === 'zh' ? `${items[0]?.dataset.label} 明细` : `${items[0]?.dataset.label} detail`),
-                      label: () => '',
-                      afterBody: (items) => {
-                        const mi = (items[0]?.dataset as { _mi?: number } | undefined)?._mi
-                        if (mi == null) return []
-                        const { keys, count, volume } = activityBars
-                        const cu = lang === 'zh' ? '次' : ' ses'
-                        const vu = (i: number) => (i === 2 ? (lang === 'zh' ? '小时' : ' h') : (lang === 'zh' ? '组' : ' sets'))
-                        return keys.map((k, i) => `${ACTIVITY_LABEL[k][lang]}: ${count[k][mi]}${cu} · ${Math.round(volume[k][mi] * 10) / 10}${vu(i)}`)
-                      },
-                      footer: (items) => {
-                        const mi = (items[0]?.dataset as { _mi?: number } | undefined)?._mi
-                        if (mi == null) return ''
-                        const { keys, count, volume } = activityBars
-                        const cTot = keys.reduce((s, k) => s + count[k][mi], 0)
-                        const setTot = volume.gym[mi] + volume.bodyweight[mi]
-                        const hTot = Math.round(volume.sport[mi] * 10) / 10
-                        return lang === 'zh' ? `合计 ${cTot}次 · ${setTot}组 · ${hTot}小时` : `total ${cTot} ses · ${setTot} sets · ${hTot} h`
-                      },
-                    },
-                  },
-                },
-                scales: {
-                  x: { stacked: true, grid: { color: GRID }, beginAtZero: true, ticks: { precision: 0 } },
-                  y: { stacked: true, grid: { color: GRID } },
-                },
-              }} />
-          </div>
-        </div>
-        <div className="dash-chart dash-chart-wide">
-          <span className="th-label">{lang === 'zh' ? '进步曲线(按分类)' : 'Progression by category'}</span>
-          <div className="dash-prog-controls">
-            <select className="th-input dash-prog-pick" value={selectedProgCategory} onChange={(e) => setProgCategory(e.target.value)}>
-              <option value="">{lang === 'zh' ? '选择分类…' : 'pick a category…'}</option>
-              {progCategories.map((c) => (<option key={c.key} value={c.key}>{categoryLabel(c.key, lang)}</option>))}
-            </select>
-            <label className="dash-prog-toggle">
-              <input type="checkbox" checked={progShowGym} onChange={(e) => setProgShowGym(e.target.checked)} />
-              {lang === 'zh' ? '健身房' : 'Gym'}
-            </label>
-            <label className="dash-prog-toggle">
-              <input type="checkbox" checked={progShowBodyweight} onChange={(e) => setProgShowBodyweight(e.target.checked)} />
-              {lang === 'zh' ? '徒手' : 'Bodyweight'}
-            </label>
-          </div>
-          <div className="dash-prog-desc">
-            {lang === 'zh' ? '左轴=重量 · 右轴=次数/时长；同分类动作叠加显示' : 'Left axis = load · right axis = reps/duration; overlays all exercises in the category'}
-          </div>
-          <div className="dash-cbox dash-cbox-tall">
-            {progression ? (
-              <Line data={{ labels: progression.labels, datasets: progression.datasets }}
-                options={{
-                  interaction: { mode: 'nearest', intersect: false },
-                  plugins: {
-                    legend: { position: 'bottom', labels: { boxWidth: 12, padding: 8, usePointStyle: true, pointStyle: 'line' } },
-                    tooltip: {
-                      callbacks: {
-                        title: (items) => progression.dates[items[0].dataIndex],
-                        label: (ctx) => {
-                          const unit = ctx.dataset.yAxisID === 'y' ? ' lb' : (lang === 'zh' ? ' 次/分' : ' reps/min')
-                          return `${ctx.dataset.label}: ${ctx.parsed.y}${unit}`
-                        },
-                        afterLabel: (ctx) => {
-                          const note = (ctx.dataset as unknown as { _notes?: string[] })._notes?.[ctx.dataIndex]
-                          return note ? `  ${note}` : ''
-                        },
-                      },
-                    },
-                  },
-                  scales: {
-                    x: { grid: { color: GRID }, ticks: { maxRotation: 45, minRotation: 45 } },
-                    y: { type: 'linear', position: 'left', grid: { color: GRID }, beginAtZero: true, title: { display: true, text: lang === 'zh' ? '重量' : 'load' } },
-                    y1: { type: 'linear', position: 'right', grid: { drawOnChartArea: false }, beginAtZero: true, title: { display: true, text: lang === 'zh' ? '次数 / 分钟' : 'reps / min' } },
-                  },
-                }} />
-            ) : <p className="dash-empty">{selectedProgCategory ? (lang === 'zh' ? '暂无数据' : 'no data') : (lang === 'zh' ? '选择分类查看' : 'pick a category')}</p>}
-          </div>
-        </div>
-        </div>
-      </section>
+      <TrainingAnalysis entries={entries} setMap={setMap} exById={exById} sessions={sessions} setCount={setCount} />
 
       {sports.length > 0 && (
         <section className="dash-sports">
@@ -855,31 +524,6 @@ export function DashboardScreen() {
       )}
     </div>
   )
-}
-
-function allSetValues(sets: ExerciseSet[]): Array<{ weight: number | null; reps: number | null; duration_sec: number | null }> {
-  return sets
-    .filter((s) => s.set_type !== 'warmup')
-    .flatMap((s) => [
-      { weight: s.weight, reps: s.reps, duration_sec: s.duration_sec },
-      ...(s.sub_sets ?? []),
-    ])
-}
-
-function progressionMetric(ex: Exercise, sets: ExerciseSet[]): { primary: number | null; secondary: number | null } | null {
-  const vals = allSetValues(sets)
-  if (ex.measure_type === 'weight_reps') {
-    const weighted = vals.filter((s) => s.weight != null)
-    if (weighted.length === 0) return null
-    const top = weighted.reduce((m, s) => (s.weight! > m.weight! ? s : m))
-    return { primary: top.weight!, secondary: top.reps ?? null }
-  }
-  if (ex.measure_type === 'reps_only') {
-    const reps = vals.reduce((sum, s) => sum + (s.reps ?? 0), 0)
-    return reps > 0 ? { primary: null, secondary: reps } : null
-  }
-  const maxSec = vals.reduce((m, s) => Math.max(m, s.duration_sec ?? 0), 0)
-  return maxSec > 0 ? { primary: null, secondary: Math.round((maxSec / 60) * 10) / 10 } : null
 }
 
 const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

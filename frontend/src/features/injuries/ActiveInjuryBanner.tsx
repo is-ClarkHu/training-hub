@@ -1,5 +1,7 @@
 // Active-injury banner (SPEC §6A): any non-recovered injury surfaces here. Used
-// on the Injuries tab and reusable on the Dashboard. Renders nothing when clear.
+// on the Injuries tab, and as a single line on the Dashboard (which details injuries
+// further down). Renders nothing when clear.
+import { useTranslation } from 'react-i18next'
 import type { Injury } from '../../supabase/types'
 import type { TranslationTarget } from '../../translation'
 import { INJURY_STATUS_LABELS, bodyAreaLabel, daysSince } from './util'
@@ -7,30 +9,24 @@ import { INJURY_STATUS_LABELS, bodyAreaLabel, daysSince } from './util'
 export function ActiveInjuryBanner({
   injuries,
   lang,
-  showClear = false,
+  compact = false,
 }: {
   injuries: Injury[]
   lang: TranslationTarget
-  showClear?: boolean
+  compact?: boolean
 }) {
+  const { t } = useTranslation()
   const active = injuries.filter((i) => i.status !== 'recovered')
 
-  // All-clear: no active injuries. Only shown where asked (e.g. Dashboard).
-  if (active.length === 0) {
-    if (!showClear) return null
+  if (active.length === 0) return null
+
+  if (compact) {
     return (
-      <div className="inj-banner ok" role="status">
-        <span className="inj-banner-icon" aria-hidden="true">🟢</span>
-        <div>
-          <div className="inj-banner-title ok">{lang === 'zh' ? '近期无伤病 · 状态良好' : 'Injury-free · all clear'}</div>
-          <div className="inj-banner-list">
-            <span className="inj-banner-item">
-              {lang === 'zh'
-                ? '当前没有活动伤病。保持热身与循序渐进,留意疲劳累积——身体状态不错,继续保持 💪'
-                : 'No active injuries right now. Keep warming up and progressing gradually, and watch for fatigue — you’re in good shape 💪'}
-            </span>
-          </div>
-        </div>
+      <div className="inj-banner compact" role="status">
+        <span aria-hidden="true">⚠️</span>
+        <span className="inj-banner-line">
+          <b>{t('dash.injuries', { count: active.length })}</b> · {active.map((i) => bodyAreaLabel(i, lang)).join(lang === 'zh' ? '、' : ', ')}
+        </span>
       </div>
     )
   }

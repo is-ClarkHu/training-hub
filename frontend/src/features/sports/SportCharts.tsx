@@ -1,26 +1,12 @@
 // Per-sport mini-charts (SPEC §8 Sports): hours by tier (doughnut) + weekly hours
 // (bar). Uses Chart.js via react-chartjs-2.
-import {
-  Chart,
-  ArcElement,
-  BarElement,
-  CategoryScale,
-  LinearScale,
-  Tooltip,
-  Legend,
-} from 'chart.js'
 import { Doughnut, Bar } from 'react-chartjs-2'
+import { useTranslation } from 'react-i18next'
+import { useChartTheme } from '../../charts'
 import type { Sport, SportSession } from '../../supabase/types'
 import type { TranslationTarget } from '../../translation'
 import { hoursByField, weeklyHoursCount, attrLabel, fieldLabel, TIER_COLORS } from './util'
 import './sports.css'
-
-Chart.register(ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend)
-Chart.defaults.color = '#6b8294'
-Chart.defaults.font.family = 'ui-monospace, monospace'
-Chart.defaults.font.size = 11
-
-const GRID = 'rgba(33, 56, 74, 0.6)'
 
 export function SportCharts({
   sport,
@@ -31,8 +17,10 @@ export function SportCharts({
   sessions: SportSession[]
   lang: TranslationTarget
 }) {
+  const { t } = useTranslation()
+  const theme = useChartTheme()
   if (sessions.length === 0) {
-    return <p className="sport-empty">No sessions yet for this sport.</p>
+    return <p className="sport-empty">{t('dash.noSport')}</p>
   }
 
   const weekly = weeklyHoursCount(sessions)
@@ -64,8 +52,8 @@ export function SportCharts({
             data={{
               labels: weekly.labels,
               datasets: [
-                { label: lang === 'zh' ? '时长(h)' : 'hours', data: weekly.hours, backgroundColor: '#8ab4f8', borderRadius: 4 },
-                { label: lang === 'zh' ? '次数' : 'sessions', data: weekly.count, backgroundColor: '#7dd3a0', borderRadius: 4 },
+                { label: lang === 'zh' ? '时长(h)' : 'hours', data: weekly.hours, backgroundColor: theme.series[0], borderRadius: 4, maxBarThickness: 18 },
+                { label: lang === 'zh' ? '次数' : 'sessions', data: weekly.count, backgroundColor: theme.series[1], borderRadius: 4, maxBarThickness: 18 },
               ],
             }}
             options={{
@@ -81,8 +69,8 @@ export function SportCharts({
                 },
               },
               scales: {
-                x: { grid: { color: GRID }, ticks: { maxRotation: 0 } },
-                y: { grid: { color: GRID }, beginAtZero: true, ticks: { precision: 0 } },
+                x: { grid: { color: theme.grid }, ticks: { maxRotation: 0 } },
+                y: { grid: { color: theme.grid }, beginAtZero: true, ticks: { precision: 0 } },
               },
             }}
           />

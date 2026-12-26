@@ -4,8 +4,8 @@ import {
   type BodyPart,
   type Exercise,
   type ExerciseSet,
+  type MeasureType,
   type OptionalTracker,
-  type SetType,
   type WorkoutEntry,
 } from '../../supabase/types'
 import { categoryKeys, isMuscleCategory } from '../../categories'
@@ -48,39 +48,17 @@ export function muscleRecovery(entries: WorkoutEntry[], exById: Record<string, E
   })
 }
 
-/** Entry counts across body parts — each entry counts ONCE, toward its assigned
- *  module (module_part) or the exercise's primary category, so a multi-category
- *  movement (e.g. deadlift = back+legs) doesn't inflate two slices. */
-export function bodyPartCounts(entries: WorkoutEntry[], exById: Record<string, Exercise>): number[] {
-  const keys = categoryKeys()
-  const counts = keys.map(() => 0)
-  for (const e of entries) {
-    const ex = exById[e.exercise_id]
-    if (!ex) continue
-    const part = entryModule(e, ex)
-    const i = part ? keys.indexOf(part) : -1
-    if (i >= 0) counts[i] += 1
-  }
-  return counts
-}
-
-const SET_TYPES: SetType[] = ['normal', 'warmup', 'superset', 'dropset']
-export function setTypeCounts(sets: ExerciseSet[]): { labels: SetType[]; data: number[] } {
-  return { labels: SET_TYPES, data: SET_TYPES.map((t) => sets.filter((s) => s.set_type === t).length) }
-}
-
 export type ActivityKey = 'gym' | 'bodyweight' | 'sport'
 export interface ActivityMonthly {
   months: string[]                       // 'YYYY-MM', oldest → newest
-  count: Record<ActivityKey, number[]>   // sessions per month (one value per month)
+  days: Record<ActivityKey, number[]>    // days trained per month (one value per month)
   volume: Record<ActivityKey, number[]>  // gym/bodyweight = working sets; sport = hours
 }
 
 /**
- * Per-activity monthly breakdown for the activity chart: how many sessions (count) and
- * how much volume (working sets for lifting; HOURS for sport, which has no sets) each
- * of gym / bodyweight / sport got, split by calendar month. Feeds a stacked-by-month
- * horizontal bar — strictly more information than the old kind pie.
+ * Days per calendar month with gym / bodyweight / sport, plus each one's volume
+ * (working sets, or HOURS for sport). Days are the one unit all three share, so they
+ * can sit on one axis; volume is for the tooltip.
  */
 export function activityByMonth(
   entries: WorkoutEntry[],
@@ -88,51 +66,179 @@ export function activityByMonth(
   exById: Record<string, Exercise>,
   setCountOf: (id: string) => number,
   monthsBack = 6,
+  today = isoOf(new Date()),
 ): ActivityMonthly {
-  const now = new Date()
-  const months: string[] = []
-  for (let i = monthsBack - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
-    months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`)
-  }
-  const idxOf = (date: string): number => months.indexOf(date.slice(0, 7))
+  const [y, m] = today.split('-').map(Number)
+  const months = Array.from({ length: monthsBack }, (_, i) => isoOf(new Date(y, m - monthsBack + i, 1)).slice(0, 7))
   const zeros = (): number[] => new Array(monthsBack).fill(0)
-  const count: Record<ActivityKey, number[]> = { gym: zeros(), bodyweight: zeros(), sport: zeros() }
+  const seen: Record<ActivityKey, Set<string>> = { gym: new Set(), bodyweight: new Set(), sport: new Set() }
+  const days: Record<ActivityKey, number[]> = { gym: zeros(), bodyweight: zeros(), sport: zeros() }
   const volume: Record<ActivityKey, number[]> = { gym: zeros(), bodyweight: zeros(), sport: zeros() }
+  const add = (k: ActivityKey, date: string, amount: number): void => {
+    const i = months.indexOf(date.slice(0, 7))
+    if (i < 0) return
+    volume[k][i] += amount
+    if (!seen[k].has(date)) { seen[k].add(date); days[k][i] += 1 }
+  }
   for (const e of entries) {
     const ex = exById[e.exercise_id]
-    if (!ex) continue
-    const i = idxOf(e.date)
-    if (i < 0) continue
-    const k: ActivityKey = exerciseKind(ex) === 'gym' ? 'gym' : 'bodyweight'
-    count[k][i] += 1
-    volume[k][i] += setCountOf(e.id)
+    if (ex) add(exerciseKind(ex), e.date, setCountOf(e.id))
   }
-  for (const s of sessions) {
-    const i = idxOf(s.date)
-    if (i < 0) continue
-    count.sport[i] += 1
-    volume.sport[i] += s.hours
-  }
-  return { months, count, volume }
+  for (const s of sessions) add('sport', s.date, s.hours)
+  return { months, days, volume }
 }
 
-/** Entries per week for the last `weeks` weeks (oldest → newest). */
-export function weeklyEntryVolume(entries: WorkoutEntry[], weeks = 8): { labels: string[]; data: number[] } {
-  const thisMon = mondayOf(new Date())
-  const data = new Array<number>(weeks).fill(0)
-  const labels: string[] = []
-  for (let i = 0; i < weeks; i++) {
-    const d = new Date(thisMon)
-    d.setDate(thisMon.getDate() - (weeks - 1 - i) * 7)
-    labels.push(`${d.getMonth() + 1}/${d.getDate()}`)
+/** Working sets per week for the last `weeks` weeks (oldest → newest). */
+export function weeklySets(
+  entries: WorkoutEntry[], setCountOf: (id: string) => number, weeks = 8, today = isoOf(new Date()),
+): { labels: string[]; data: number[] } {
+  const thisMon = isoOf(mondayOf(new Date(`${today}T00:00:00`)))
+  const mondays = Array.from({ length: weeks }, (_, i) => addDaysIso(thisMon, -7 * (weeks - 1 - i)))
+  const data = mondays.map((mon) => {
+    const end = addDaysIso(mon, 7)
+    return entries.filter((e) => e.date >= mon && e.date < end).reduce((n, e) => n + setCountOf(e.id), 0)
+  })
+  return { labels: mondays.map((m) => `${Number(m.slice(5, 7))}/${Number(m.slice(8))}`), data }
+}
+
+export interface WeekTotals { days: number; sets: number; hours: number }
+
+/** This week so far (Monday on), next to the average of the four complete weeks before
+ *  it. Weeks before the very first record don't count; a week of rest does. */
+export function weekSummary({ entries, sessions, setCountOf, today = isoOf(new Date()) }: {
+  entries: WorkoutEntry[]
+  sessions: { date: string; hours: number }[]
+  setCountOf: (id: string) => number
+  today?: string
+}): WeekTotals & { avg: WeekTotals | null } {
+  const monday = isoOf(mondayOf(new Date(`${today}T00:00:00`)))
+  const between = (from: string, to: string): WeekTotals => {
+    const es = entries.filter((e) => e.date >= from && e.date < to)
+    const ss = sessions.filter((s) => s.date >= from && s.date < to)
+    return {
+      days: new Set([...es, ...ss].map((r) => r.date)).size,
+      sets: es.reduce((n, e) => n + setCountOf(e.id), 0),
+      hours: ss.reduce((n, s) => n + s.hours, 0),
+    }
   }
+  const first = [...entries, ...sessions].reduce((m, r) => (r.date < m ? r.date : m), today)
+  const weeks = [1, 2, 3, 4].filter((n) => addDaysIso(monday, -7 * (n - 1)) > first).length
+  const past = between(addDaysIso(monday, -7 * weeks), monday)
+  return {
+    ...between(monday, addDaysIso(today, 1)),
+    avg: weeks ? { days: past.days / weeks, sets: past.sets / weeks, hours: past.hours / weeks } : null,
+  }
+}
+
+export interface PartBalance { part: BodyPart; sets: number; prev: number }
+
+/** Working sets per body part over the last 28 days and the 28 before, biggest first.
+ *  Each entry counts once, toward its module (deadlift isn't both back and legs), and
+ *  biceps/triceps fold into arms. Untrained muscles stay in, at zero: that's the gap
+ *  worth seeing. Warm-up and cardio aren't body parts, so they're left out. */
+export function partBalance(
+  entries: WorkoutEntry[], exById: Record<string, Exercise>, setCountOf: (id: string) => number, today = isoOf(new Date()),
+): PartBalance[] {
+  const fold = (p: string): string => (p === 'biceps' || p === 'triceps' ? 'arms' : p)
+  const out = new Map<string, PartBalance>()
+  for (const k of categoryKeys()) if (isMuscleCategory(k)) out.set(fold(k), { part: fold(k), sets: 0, prev: 0 })
+  const from = addDaysIso(today, -27)
+  const prevFrom = addDaysIso(today, -55)
   for (const e of entries) {
-    const sm = mondayOf(new Date(`${e.date}T00:00:00`))
-    const idx = weeks - 1 - Math.round((thisMon.getTime() - sm.getTime()) / (7 * 86_400_000))
-    if (idx >= 0 && idx < weeks) data[idx] += 1
+    const mod = entryModule(e, exById[e.exercise_id])
+    const n = setCountOf(e.id)
+    if (!mod || !n || e.date > today || e.date < prevFrom) continue
+    const row = out.get(fold(mod))
+    if (!row) continue
+    if (e.date >= from) row.sets += n
+    else row.prev += n
   }
-  return { labels, data }
+  return [...out.values()].sort((a, b) => b.sets - a.sets || b.prev - a.prev)
+}
+
+interface Best { score: number; value: number; label: string }
+
+/** The best single set of an entry, scored so that higher is always better. */
+function bestSet(ex: Exercise, sets: ExerciseSet[]): Best | null {
+  let best: Best | null = null
+  for (const s of sets) {
+    if (s.set_type === 'warmup') continue
+    for (const v of [s, ...(s.sub_sets ?? [])]) {
+      let cur: Best | null = null
+      if (ex.measure_type === 'weight_reps') {
+        if (v.weight == null || !v.reps) continue
+        const label = `${v.weight}×${v.reps}`
+        // Assisted moves log the HELP, so a 1RM of it means nothing: less is better,
+        // and more reps break a tie.
+        cur = ex.assisted
+          ? { score: -v.weight + v.reps / 1000, value: v.weight, label }
+          : { score: e1RM(v.weight, v.reps), value: e1RM(v.weight, v.reps), label }
+      } else if (ex.measure_type === 'reps_only') {
+        if (v.reps) cur = { score: v.reps, value: v.reps, label: `${v.reps}` }
+      } else if (v.duration_sec) {
+        const min = Math.round((v.duration_sec / 60) * 10) / 10
+        cur = { score: v.duration_sec, value: min, label: `${min}` }
+      }
+      if (cur && (!best || cur.score > best.score)) best = cur
+    }
+  }
+  return best
+}
+
+/** Exercises whose best set in the last `days` days beats everything before them,
+ *  newest first. A first-ever session is a baseline, not a record. */
+export function recentRecords(
+  entries: WorkoutEntry[], setsByEntry: Record<string, ExerciseSet[]>, exById: Record<string, Exercise>,
+  today = isoOf(new Date()), days = 30,
+): string[] {
+  const from = addDaysIso(today, -(days - 1))
+  const before: Record<string, number> = {}
+  const recent: Record<string, { score: number; date: string }> = {}
+  for (const e of entries) {
+    const ex = exById[e.exercise_id]
+    if (!ex || ex.is_rehab || e.date > today || !ex.body_parts.some(isMuscleCategory)) continue
+    const score = bestSet(ex, setsByEntry[e.id] ?? [])?.score
+    if (score == null) continue
+    if (e.date < from) before[ex.id] = Math.max(before[ex.id] ?? -Infinity, score)
+    else if (!recent[ex.id] || score > recent[ex.id].score) recent[ex.id] = { score, date: e.date }
+  }
+  return Object.entries(recent)
+    .filter(([id, r]) => id in before && r.score > before[id])
+    .sort(([, a], [, b]) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+    .map(([id]) => id)
+}
+
+export interface ProgressionSeries {
+  dates: string[]
+  /** One point per date, null where the exercise wasn't trained. */
+  series: { exId: string; points: ({ value: number; label: string } | null)[] }[]
+}
+
+/** Best set per date for a category's most-trained exercises, one unit at a time:
+ *  weight as estimated 1RM, reps as reps, duration as minutes. */
+export function progressionSeries(
+  entries: WorkoutEntry[], setsByEntry: Record<string, ExerciseSet[]>, exById: Record<string, Exercise>,
+  category: string, measure: MeasureType, max = 5,
+): ProgressionSeries {
+  const byEx = new Map<string, Map<string, Best>>()
+  for (const e of entries) {
+    const ex = exById[e.exercise_id]
+    if (!ex || ex.is_rehab || ex.measure_type !== measure || !ex.body_parts.includes(category)) continue
+    const best = bestSet(ex, setsByEntry[e.id] ?? [])
+    if (!best) continue
+    const byDate = byEx.get(ex.id) ?? new Map<string, Best>()
+    if (best.score > (byDate.get(e.date)?.score ?? -Infinity)) byDate.set(e.date, best)
+    byEx.set(ex.id, byDate)
+  }
+  const top = [...byEx].sort(([, a], [, b]) => b.size - a.size).slice(0, max)
+  const dates = [...new Set(top.flatMap(([, m]) => [...m.keys()]))].sort()
+  return {
+    dates,
+    series: top.map(([exId, m]) => ({
+      exId,
+      points: dates.map((d) => { const b = m.get(d); return b ? { value: b.value, label: b.label } : null }),
+    })),
+  }
 }
 
 /** Estimated 1RM, Epley formula (§8). */
@@ -313,29 +419,6 @@ export function intensityCalendar({
 
     return { month, leading, days, lead, trail }
   })
-}
-
-/** Bodyweight-volume trend: total reps_only reps per session date (oldest → newest). */
-export function bodyweightVolume(
-  entries: WorkoutEntry[],
-  setsByEntry: Record<string, ExerciseSet[]>,
-  exById: Record<string, Exercise>,
-): { labels: string[]; data: number[] } {
-  const byDate: Record<string, number> = {}
-  for (const e of entries) {
-    const ex = exById[e.exercise_id]
-    if (!ex || ex.measure_type !== 'reps_only') continue
-    const reps = (setsByEntry[e.id] ?? []).filter((s) => s.set_type !== 'warmup').reduce((sum, s) => sum + (s.reps ?? 0), 0)
-    byDate[e.date] = (byDate[e.date] ?? 0) + reps
-  }
-  const labels = Object.keys(byDate).sort()
-  return { labels, data: labels.map((d) => byDate[d]) }
-}
-
-/** Total reps across all reps_only sets (bodyweight volume KPI, e.g. push-ups). */
-export function totalBodyweightReps(sets: ExerciseSet[], entries: WorkoutEntry[], exById: Record<string, Exercise>): number {
-  const repsOnly = new Set(entries.filter((e) => exById[e.exercise_id]?.measure_type === 'reps_only').map((e) => e.id))
-  return sets.filter((s) => repsOnly.has(s.entry_id) && s.set_type !== 'warmup').reduce((sum, s) => sum + (s.reps ?? 0), 0)
 }
 
 // ── year grid (overview mode) ────────────────────────────────
