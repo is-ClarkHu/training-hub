@@ -1634,8 +1634,16 @@ export async function appendSet(entryId: string, input: NewSetInput): Promise<Ex
 }
 
 export async function patchSet(setId: string, patch: Partial<NewSetInput>): Promise<void> {
-  const s = await db.sets.get(setId)
-  if (s && !s.deleted) await db.sets.put({ ...s, ...patch, updated_at: nowIso() })
+  await db.transaction('rw', db.sets, db.workout_entries, async () => {
+    const s = await db.sets.get(setId)
+    if (!s || s.deleted) return
+    await db.sets.put({ ...s, ...patch, updated_at: nowIso() })
+    if (!patch.set_type || patch.set_type === s.set_type) return
+    const e = await db.workout_entries.get(s.entry_id)
+    const live = (await db.sets.where('entry_id').equals(s.entry_id).toArray()).filter((x) => !x.deleted)
+    const is_superset = live.some((x) => x.set_type === 'superset')
+    if (e && e.is_superset !== is_superset) await db.workout_entries.put({ ...e, is_superset, updated_at: nowIso() })
+  })
 }
 
 /** Soft-delete one set. An entry can't be empty, so removing its last set deletes the

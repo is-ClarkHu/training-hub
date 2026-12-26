@@ -56,6 +56,15 @@ describe('plan writes', () => {
     expect(await getAllPlans()).toEqual({})
     expect(await setsOf(entry.id)).toHaveLength(1)
   })
+  it('shows the copy with ticked sets when two devices planned the same exercise', async () => {
+    const [a] = await addPlanItems(D, [seed('x1', t(80, 8))])
+    const b = { ...a.item, id: a.item.id === 'zz' ? 'zy' : 'zz', sort_order: 99 } // loses every tie-break
+    await db.plan_items.add(b)
+    await db.planned_sets.add({ ...a.sets[0], id: 'zz-set', plan_item_id: b.id })
+    await createEntryWithSets({ date: D, exercise_id: 'x1' }, [{ reps: 8, planned_set_id: 'zz-set' }])
+    expect((await getPlan(D)).map((p) => p.item.id)).toEqual(['zz'])
+    expect((await getAllPlans())[D].map((p) => p.item.id)).toEqual(['zz'])
+  })
   it('follows an exercise merge', async () => {
     const mk = (n: string) => createExercise({ name_zh: n, name_en: n, body_parts: ['chest'], measure_type: 'weight_reps' })
     const [from, into] = [await mk('a'), await mk('b')]
@@ -75,6 +84,13 @@ describe('per-set writes', () => {
     const { entry, sets } = await createEntryWithSets({ date: D, exercise_id: 'x1' }, [{ weight: 80, reps: 8 }])
     await patchSet(sets[0].id, { reps: 6 })
     expect((await setsOf(entry.id))[0]).toMatchObject({ id: sets[0].id, weight: 80, reps: 6 })
+  })
+  it('keeps the entry superset flag in step', async () => {
+    const { entry, sets } = await createEntryWithSets({ date: D, exercise_id: 'x1' }, [{ reps: 8 }])
+    await patchSet(sets[0].id, { set_type: 'superset' })
+    expect((await getEntries())[0]).toMatchObject({ id: entry.id, is_superset: true })
+    await patchSet(sets[0].id, { set_type: 'normal' })
+    expect((await getEntries())[0].is_superset).toBe(false)
   })
   it('deletes the entry with its last set and rolls the round back', async () => {
     const cycle = await createCycle({ name: 'c', days: ['A', 'B'].map((label) => ({ label, title: label, body_parts: [], exercise_ids: [] })) } as never)

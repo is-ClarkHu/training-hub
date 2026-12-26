@@ -10,13 +10,16 @@ export type RowState = 'planned' | 'current' | 'done'
 export const emptyTarget = (): PlanTarget => ({ set_type: 'normal', weight: null, reps: null, duration_sec: null, per_side: false, sub_sets: [] })
 
 /** Live items in plan order, one per exercise. Two devices can each plan the same
- *  exercise offline; both rows sync, and every device picks the same one to show. */
-export function visibleItems(items: PlanItem[]): PlanItem[] {
+ *  exercise offline; both rows sync, and every device picks the same one to show —
+ *  the one with ticked sets (`ticked` item ids) if there is one. */
+export function visibleItems(items: PlanItem[], ticked: ReadonlySet<string> = new Set()): PlanItem[] {
   const seen = new Set<string>()
+  const order = (a: PlanItem, b: PlanItem) => a.sort_order - b.sort_order || (a.id < b.id ? -1 : 1)
   return items
     .filter((i) => !i.deleted)
-    .sort((a, b) => a.sort_order - b.sort_order || (a.id < b.id ? -1 : 1))
+    .sort((a, b) => Number(ticked.has(b.id)) - Number(ticked.has(a.id)) || order(a, b))
     .filter((i) => !seen.has(i.exercise_id) && !!seen.add(i.exercise_id))
+    .sort(order)
 }
 
 /** Default targets: the last session's sets, or one blank set without history. */

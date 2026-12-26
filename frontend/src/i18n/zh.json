@@ -37,6 +37,7 @@
     "edited": "已修改这组",
     "newRound": "上一轮已练完(或已跳过)，保存这条会开启新一轮 R{{n}}。继续?",
     "failed": "保存失败，请重试。",
-    "history": "计划 {{planned}} 组 · 完成 {{done}}"
+    "history": "计划 {{planned}} 组 · 完成 {{done}}",
+    "changedElsewhere": "计划已在其他设备上改过，请核对数字后再试。"
   }
 }

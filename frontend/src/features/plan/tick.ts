@@ -17,6 +17,7 @@ export interface TickRow {
   exerciseId: string
   row: string | number // planned set id, or its position while the item is only a suggestion
   seeds: PlanSeed[]    // the day's suggestions; stored together with the first tick
+  matches?: (stored: PlannedSet) => boolean // false = not the numbers the user is looking at
 }
 export interface TickContext {
   cycle: TrainingCycle | null
@@ -28,7 +29,7 @@ export interface TickContext {
 }
 export type TickResult =
   | { status: 'saved'; undo: () => Promise<void> }
-  | { status: 'declined' | 'already' | 'empty'; undo?: undefined }
+  | { status: 'declined' | 'already' | 'empty' | 'changed'; undo?: undefined }
 
 // One write at a time: a double tap, or two rows ticked quickly, must see each other's
 // result instead of both creating an entry.
@@ -62,6 +63,15 @@ export async function findPlanEntry(date: string, exerciseId: string): Promise<{
   return null
 }
 
+/** The exercise's stored plan item. If it isn't stored, its whole day is stored first. */
+async function ensureItem(ref: { date: string; exerciseId: string; seeds: PlanSeed[] }): Promise<PlanView | undefined> {
+  const find = async () => (await getPlan(ref.date)).find((p) => p.item.exercise_id === ref.exerciseId)
+  const stored = await find()
+  if (stored) return stored
+  await addPlanItems(ref.date, ref.seeds)
+  return find()
+}
+
 function toInput(p: Pick<PlannedSet, 'set_type' | 'weight' | 'reps' | 'duration_sec' | 'per_side' | 'sub_sets'>, note: ParsedNote): NewSetInput {
   return {
     set_type: p.set_type === 'normal' && note.warmup ? 'warmup' : p.set_type,
@@ -76,6 +86,7 @@ export function tickSet(ref: TickRow, ctx: TickContext, confirmNewRound: (index:
     const stored = (await getPlan(ref.date)).find((p) => p.item.exercise_id === ref.exerciseId)
     const at = <T extends object>(rows: T[]) => (typeof ref.row === 'number' ? rows[ref.row] : rows.find((r) => 'id' in r && r.id === ref.row))
     const target = stored ? at(stored.sets) : at(ref.seeds.find((s) => s.exercise_id === ref.exerciseId)?.targets ?? [])
+    if (stored && (!target || !(ref.matches?.(target as PlannedSet) ?? true))) return { status: 'changed' }
     if (!target || !hasValues(target)) return { status: 'empty' }
 
     const existing = await findPlanEntry(ref.date, ref.exerciseId)
@@ -88,8 +99,7 @@ export function tickSet(ref: TickRow, ctx: TickContext, confirmNewRound: (index:
     }
 
     const { undo } = await withUndo(PLAN_TABLES, async () => {
-      await addPlanItems(ref.date, ref.seeds)
-      const item = (await getPlan(ref.date)).find((p) => p.item.exercise_id === ref.exerciseId)
+      const item = await ensureItem(ref)
       const planned = item && at(item.sets)
       if (!planned) throw new Error('planned set not found')
       const input: NewSetInput = { ...toInput(planned, ctx.parsed), planned_set_id: planned.id }
@@ -142,9 +152,9 @@ export function withPlanItem(
 ): Promise<{ undo: () => Promise<void> }> {
   return enqueue(async () => {
     const { undo } = await withUndo(PLAN_TABLES, async () => {
-      await addPlanItems(ref.date, ref.seeds)
-      const item = (await getPlan(ref.date)).find((p) => p.item.exercise_id === ref.exerciseId)
-      if (item) await change(item)
+      const item = await ensureItem(ref)
+      if (!item) throw new Error('plan item not found')
+      await change(item)
     })
     return { undo: () => enqueue(undo) }
   })

@@ -37,6 +37,7 @@
     "edited": "Set updated",
     "newRound": "The last round is complete (or was skipped) — saving this starts round R{{n}}. Continue?",
     "failed": "Couldn’t save. Try again.",
-    "history": "Plan {{planned}} · done {{done}}"
+    "history": "Plan {{planned}} · done {{done}}",
+    "changedElsewhere": "The plan changed on another device. Check the numbers, then try again."
   }
 }

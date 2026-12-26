@@ -56,7 +56,7 @@ more users later needs no schema change — RLS already isolates data.
 ### Daily plan
 | File | Adds |
 |---|---|
-| `20261225120000_daily_plan` | `plan_items` + `planned_sets` (a date's intended sets) and `sets.planned_set_id` (which planned set a logged set fulfilled). |
+| `20261225120000_daily_plan` | `plan_items` + `planned_sets` (a date's intended sets) and `sets.planned_set_id` (which planned set a logged set fulfilled). **Apply before merging the client to `main`** (merging deploys): without the column, every push of `sets` fails. |
 
 ## Storage buckets
 `injury-photos`, `food-photos`, `public-files` — all private, one folder per user

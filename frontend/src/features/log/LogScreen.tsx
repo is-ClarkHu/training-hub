@@ -2,9 +2,10 @@
 // — a strength exercise (→ per-set inputs) or a sport (→ tier + hours). Date is
 // shared; when an active training cycle is set you can tag the cycle day and the
 // day's planned exercises appear as a quick-pick. Local-first writes.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  addPlanItems,
   addPlannedSet,
   clearPlan,
   createEntryWithSets,
@@ -42,6 +43,7 @@ import {
 import { parseNote, noteTagLabel } from '../../translation'
 import { useLanguage } from '../../i18n'
 import { useUndo } from '../../undo'
+import { onPulled } from '../../sync'
 import { fieldLabel } from '../sports'
 import { currentRound, nextRoundIndex, targetRoundFor } from '../cycle/rounds'
 import { cycleDayOptionLabel, cycleDayTitle, dayMatchScore, suggestCycleDay } from '../cycle/day'
@@ -63,7 +65,7 @@ import { AddInjuryDialog, bodyAreaLabel } from '../injuries'
 import { EditEntryDialog } from '../history/EditEntryDialog'
 import { SportSessionDialog } from '../sports'
 import { PlanList } from '../plan/PlanList'
-import { PlanSets, type PlanSetsActions } from '../plan/PlanSets'
+import { PlanSets, type PlanSetsActions, type PlanSetsHandle } from '../plan/PlanSets'
 import { seedFor, usePlan } from '../plan/usePlan'
 import { PLAN_TABLES, enqueue, tickSet, untickSet, withPlanItem } from '../plan/tick'
 import type { PlanView } from '../plan/plan'
@@ -94,6 +96,14 @@ interface LoggedItem {
   session?: SportSession
 }
 
+/** The stored plan no longer matches the screen (another device changed it). */
+class PlanChanged extends Error {}
+
+const toSeed = (p: PlanSeed): PlanSeed => ({
+  exercise_id: p.exercise_id, cycle_id: p.cycle_id, cycle_day_label: p.cycle_day_label,
+  targets: p.targets.map(({ set_type, weight, reps, duration_sec, per_side, sub_sets }) => ({ set_type, weight, reps, duration_sec, per_side, sub_sets })),
+})
+
 export function LogScreen() {
   const { lang } = useLanguage()
   const { push } = useUndo()
@@ -118,6 +128,8 @@ export function LogScreen() {
   // opened, so changing the cycle day inside the modal can't swap them out from under it.
   const [planOpen, setPlanOpen] = useState<{ seeds: PlanSeed[] } | null>(null)
   const [planPicking, setPlanPicking] = useState(false)
+  const planSets = useRef<PlanSetsHandle>(null)
+  const [listDay, setListDay] = useState<string | null>(null) // the header's cycle day while a modal is open
   const [metaDirty, setMetaDirty] = useState(false) // note/injury edited since opening
 
   // exercise form
@@ -220,7 +232,9 @@ export function LogScreen() {
   const selCycle = cycleSel ? cycles.find((c) => c.id === cycleSel.split('::')[0]) ?? null : null
   const selLabel = cycleSel ? cycleSel.split('::')[1] : ''
   const selDay = selCycle?.days.find((d) => d.label === selLabel) ?? null
-  const plan = usePlan(date, selCycle && selDay ? { cycleId: selCycle.id, label: selLabel, exerciseIds: (selDay.exercise_ids ?? []).filter((id) => exercises.some((e) => e.id === id)) } : null)
+  const [listCycleId, listLabel] = (listDay ?? cycleSel).split('::')
+  const listCycleDay = cycles.find((c) => c.id === listCycleId)?.days.find((d) => d.label === listLabel)
+  const plan = usePlan(date, listCycleDay ? { cycleId: listCycleId, label: listLabel, exerciseIds: (listCycleDay.exercise_ids ?? []).filter((id) => exercises.some((e) => e.id === id)) } : null)
   // Which round this log will land in — resolved exactly the way the write does
   // (`ensureCycleRound` → `targetRoundFor`), so the hint, the warning and the write can
   // never disagree about whether saving starts a new round.
@@ -262,6 +276,16 @@ export function LogScreen() {
     setDayAuto(false)
   }
 
+  // The modal aims the cycle day at the exercise being logged. The header (and the plan
+  // under it) is about the day being trained, so it gets its own day back afterwards.
+  function keepListDay() {
+    setListDay((d) => d ?? cycleSel)
+  }
+  function restoreListDay() {
+    if (listDay !== null) pickCycleDay(listDay)
+    setListDay(null)
+  }
+
   function resetForms() {
     setSets([emptySet()])
     setInjuryMod('none')
@@ -279,6 +303,7 @@ export function LogScreen() {
       return
     }
     setPlanOpen(null)
+    keepListDay()
     setSel({ kind: 'exercise', ex })
     resetForms()
     if (ex.default_per_side) setSets([{ ...emptySet(), per_side: true }]) // learned default (§ per-side)
@@ -290,7 +315,9 @@ export function LogScreen() {
   }
   function closeEntryModal() {
     if (saving) return
+    void planSets.current?.flush()
     saveMeta()
+    restoreListDay()
     setPlanOpen(null)
     setSel(null)
     resetForms()
@@ -350,7 +377,9 @@ export function LogScreen() {
 
   function openPlanned(ex: Exercise) {
     const stored = plan.items.find((p) => p.item.exercise_id === ex.id)
-    setPlanOpen({ seeds: stored ? [] : plan.suggestions })
+    // Undo can un-store the plan while the modal is open; these bring it back as it was.
+    setPlanOpen({ seeds: stored ? plan.items.map(({ item, sets: rows }) => toSeed({ ...item, targets: rows })) : plan.suggestions })
+    keepListDay()
     setSel({ kind: 'exercise', ex })
     resetForms()
     const entry = stored && logged.find((i) => i.entry?.exercise_id === ex.id && i.sets?.some((s) => stored.sets.some((p) => p.id === s.planned_set_id)))?.entry
@@ -367,33 +396,42 @@ export function LogScreen() {
   }
 
   async function refreshPlan() {
-    plan.reload()
-    await loadToday()
-    await reloadRounds()
+    await Promise.all([plan.reload(), loadToday(), reloadRounds()])
   }
+  // Rows from another device: show them now, not after leaving the screen.
+  const onSynced = useRef(() => {})
+  useEffect(() => { onSynced.current = () => { void getExercises().then(setExercises); void refreshPlan() } })
+  useEffect(() => onPulled(() => onSynced.current()), [])
   function pushPlanUndo(message: string, undo: () => Promise<void>) {
     push(message, async () => { await undo(); await refreshPlan() })
   }
   /** Run a plan write, refresh, and offer its undo. A failure must not look like a save. */
-  async function planWrite(message: string, write: () => Promise<{ undo?: () => Promise<void> }>) {
+  async function planWrite(message: string, write: () => Promise<{ undo?: () => Promise<void>; status?: string }>) {
     try {
-      const { undo } = await write()
+      const { undo, status } = await write()
       if (undo) pushPlanUndo(message, undo)
+      if (status === 'changed') alert(t('plan.changedElsewhere'))
     } catch (err) {
-      console.error('plan write failed', err)
-      alert(t('plan.failed'))
+      if (!(err instanceof PlanChanged)) console.error('plan write failed', err)
+      alert(t(err instanceof PlanChanged ? 'plan.changedElsewhere' : 'plan.failed'))
     }
     await refreshPlan()
   }
 
   const planRef = { date, exerciseId: planEx?.id ?? '', seeds: planOpen?.seeds ?? [] }
+  /** The stored row behind a row on screen; refuses when what's stored isn't what's shown. */
+  const rowId = (p: PlanView, row: number, matches: (s: PlannedSet) => boolean): string => {
+    const stored = planStored ? p.sets.find((s) => s.id === planStored.sets[row].id) : p.sets[row]
+    if (!stored || !matches(stored)) throw new PlanChanged()
+    return stored.id
+  }
   const planActions: PlanSetsActions = {
-    onEdit: (row, target) => planWrite(t('plan.changed'), () => withPlanItem(planRef, (p: PlanView) => patchPlannedSet(p.sets[row].id, target))),
+    onEdit: (row, target, matches) => planWrite(t('plan.changed'), () => withPlanItem(planRef, (p) => patchPlannedSet(rowId(p, row, matches), target))),
     onEditLogged: (id, patch) => planWrite(t('plan.edited'), () => enqueue(() => withUndo(PLAN_TABLES, () => patchSet(id, patch)))),
     onAdd: (target) => planWrite(t('plan.changed'), () => withPlanItem(planRef, (p) => addPlannedSet(p.item.id, target))),
-    onRemove: (row) => planWrite(t('plan.changed'), () => withPlanItem(planRef, (p) => removePlannedSet(p.sets[row].id))),
-    onTick: (row) => planWrite(t('plan.logged', { name: planEx ? exerciseName(planEx, lang) : '', n: row + 1 }), () => tickSet(
-      { ...planRef, row: planStored ? planStored.sets[row].id : row },
+    onRemove: (row, matches) => planWrite(t('plan.changed'), () => withPlanItem(planRef, (p) => removePlannedSet(rowId(p, row, matches)))),
+    onTick: (row, matches) => planWrite(t('plan.logged', { name: planEx ? exerciseName(planEx, lang) : '', n: row + 1 }), () => tickSet(
+      { ...planRef, row: planStored ? planStored.sets[row].id : row, matches },
       { cycle: selCycle, dayLabel: selLabel, note_raw: note, parsed, ...injuryFields(planEx!) },
       (n) => confirm(t('plan.newRound', { n })),
     )),
@@ -402,15 +440,18 @@ export function LogScreen() {
 
   /** Change the list itself. Suggestions are stored first, so what you see is what you edit. */
   const changePlan = (change: () => Promise<unknown>, extra: PlanSeed[] = []) => planWrite(t('plan.changed'), () =>
-    withPlanItem({ date, exerciseId: (extra[0] ?? plan.items[0]?.item ?? plan.suggestions[0]).exercise_id, seeds: [...plan.suggestions, ...extra] }, change))
+    enqueue(() => withUndo(PLAN_TABLES, async () => {
+      await addPlanItems(date, [...plan.suggestions, ...extra])
+      await change()
+    })))
   const itemId = async (exId: string) => (await getPlan(date)).find((p) => p.item.exercise_id === exId)?.item.id
   async function addToPlan(ex: Exercise) {
     setPlanPicking(false)
     if (!plan.items.some((p) => p.item.exercise_id === ex.id) && !plan.suggestions.some((s) => s.exercise_id === ex.id)) {
       const seed = await seedFor(ex.id, date, null)
-      if (ex.default_per_side && seed.targets.every((x) => x.reps == null)) seed.targets[0].per_side = true
       await changePlan(async () => {}, [seed])
-      setPlanOpen({ seeds: [] })
+      setPlanOpen({ seeds: [...plan.items.map(({ item, sets: rows }) => toSeed({ ...item, targets: rows })), ...plan.suggestions, seed] })
+      keepListDay()
       setSel({ kind: 'exercise', ex })
       resetForms()
       aimCycleDay(ex)
@@ -537,6 +578,7 @@ export function LogScreen() {
   }
 
   function finishSave() {
+    restoreListDay()
     setSel(null)
     resetForms()
     setSaving(false)
@@ -599,7 +641,7 @@ export function LogScreen() {
         {cycles.some((c) => c.days.length > 0) && (
           <div className="log-field">
             <label className="th-label" htmlFor="log-cd">{lang === 'zh' ? '循环日' : 'Cycle day'}</label>
-            <select id="log-cd" className="th-input log-cycleday" value={cycleSel} onChange={(e) => pickCycleDay(e.target.value)}>
+            <select id="log-cd" className="th-input log-cycleday" value={listDay ?? cycleSel} onChange={(e) => pickCycleDay(e.target.value)}>
               <option value="">{lang === 'zh' ? '自由训练 · 不计入分化' : 'Free training · no split'}</option>
               {cycles.filter((c) => c.days.length > 0).map((c) => (
                 <optgroup key={c.id} label={c.name}>
@@ -812,7 +854,7 @@ export function LogScreen() {
           )}
 
           {planEx ? (
-            <PlanSets key={planEx.id} lang={lang} ex={planEx} planned={planRows} logged={loggedSetsFor(planEx.id)} actions={planActions} />
+            <PlanSets ref={planSets} key={planEx.id} lang={lang} ex={planEx} planned={planRows} logged={loggedSetsFor(planEx.id)} actions={planActions} />
           ) : <SetEditor lang={lang} measureType={sel.ex.measure_type} durationHm={sel.ex.duration_hm} cardio={sel.ex.body_parts.includes('cardio')} sets={sets} onChange={setSets} />}
 
           <NoteField lang={lang} note={note} setNote={(v) => { setNote(v); setMetaDirty(true) }} tagKeys={parsed.tagKeys} />

@@ -13,8 +13,18 @@ export interface PlanSeed {
   targets: PlanTarget[]
 }
 
+/** Which of these items have ticked sets. Only asked when an exercise has two copies. */
+async function tickedItems(items: PlanItem[]): Promise<Set<string>> {
+  const live = items.filter((i) => !i.deleted)
+  if (new Set(live.map((i) => i.exercise_id)).size === live.length) return new Set()
+  const planned = await db.planned_sets.where('plan_item_id').anyOf(live.map((i) => i.id)).toArray()
+  const itemOf = new Map(planned.map((p) => [p.id, p.plan_item_id]))
+  const linked = await db.sets.filter((s) => !s.deleted && !!s.planned_set_id && itemOf.has(s.planned_set_id)).toArray()
+  return new Set(linked.map((s) => itemOf.get(s.planned_set_id!)!))
+}
+
 async function withSets(items: PlanItem[]): Promise<PlanView[]> {
-  const shown = visibleItems(items)
+  const shown = visibleItems(items, await tickedItems(items))
   const rows = await db.planned_sets.where('plan_item_id').anyOf(shown.map((i) => i.id)).toArray()
   return shown.map((item) => ({
     item,

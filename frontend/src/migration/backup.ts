@@ -81,6 +81,7 @@ export async function importBackup(json: string): Promise<{ imported: number; ta
     }
   }
   repoint('workout_entries', 'exercise_id', exRemap)
+  repoint('plan_items', 'exercise_id', exRemap)
   repoint('sport_sessions', 'sport_id', spRemap)
 
   // Claim every restored row for the logged-in user and bump updated_at, so a backup
